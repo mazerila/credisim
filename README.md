@@ -6,6 +6,8 @@ Credisim is a neutral, multilingual (English, French, German, Spanish, Italian) 
 
 No sign-up, no sales call, and nothing leaves the browser: every calculation runs client-side.
 
+For agents and other apps there is also a small, separate [public calculation API](docs/API.md) (simulate a loan, check an offer, notary fees). It is opt-in: the website never calls it.
+
 | Light | Dark |
 |---|---|
 | ![Credisim in light mode](docs/images/screenshot-light.png) | ![Credisim in dark mode, French](docs/images/screenshot-dark.png) |
@@ -88,6 +90,7 @@ src/
 docs/                Research, features, formulas, roadmap, naming, deployment, analytics, embed
 CLAUDE.md            Working notes for Claude (commands, conventions, data refresh)
 packages/shortlink/  Reusable short-link module (codec + Firestore store), its own README and tests
+packages/calc/       The engine as three JSON tools + the public API (Cloudflare Worker), shared with the MCP server
   planning/          Planning report and the Phase 0 prototype
 ```
 
@@ -127,6 +130,8 @@ Live at **https://creditsimulator.web.app** (Firebase project `credisimulator`, 
 - Manual deploy: `firebase deploy --only hosting:creditsimulator --project credisimulator`.
 - Firestore security rules (`firestore.rules`) are not deployed by CI: after changing them run `firebase deploy --only firestore:rules --project credisimulator`.
 - Sign-in (Firebase Auth) is set up in the console: Google + Email/Password, authorized domains include `creditsimulator.web.app`. The project stays on the free Spark plan.
+
+Public API: a Cloudflare Worker (`packages/calc`), deployed by hand with `npx wrangler@4 deploy`. See [docs/API.md](docs/API.md).
 
 Analytics: PostHog (EU cloud), cookieless like Suncast and Mont Valier, so there is no consent banner; it never receives simulation figures. See [docs/ANALYTICS.md](docs/ANALYTICS.md).
 

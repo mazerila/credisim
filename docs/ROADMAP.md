@@ -62,6 +62,12 @@ Single HTML file: project budget, loan, insurance (initial vs remaining capital)
 - Free: Firebase Spark plan (no billing account). Auth SDK loaded only when used
 - Phone header: links moved to a second row so every button fits at 390 px
 
+### Public calculation API ✅ built 2026-11-28 (J8, requested for the assistant demo)
+- `packages/calc`: the MCP tools (simulate_loan, check_offer, notary_fees) moved here as the single implementation; HTTP handler, OpenAPI 3.1, 400 errors naming the field
+- Served by a Cloudflare Worker (free plan, 60 requests/min per IP, logs off); Firebase stays on Spark. The website still computes in the browser
+- Pre-filled simulator links (`#c=j<base64url JSON>`) documented for agents, with a contract test
+- Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI
+
 ### Next
 1. **SEO and AI-search optimisation:** prerendered landing pages per language and calculator, per-page meta / JSON-LD (site-wide Open Graph image done), hreflang, sitemap, robots.txt, llms.txt, Core Web Vitals and code splitting
 2. Small corrections from the owner's review

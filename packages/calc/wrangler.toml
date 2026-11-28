@@ -1,0 +1,16 @@
+# Public calculation API (opt-in, separate from the website, which stays fully client-side).
+# Deploy: npx wrangler@4 deploy   (from packages/calc)
+name = "credisim-api"
+main = "worker/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# No request logs: bodies hold amounts, rates and incomes.
+[observability]
+enabled = false
+
+# 60 requests per minute per IP (keep in sync with RATE_LIMIT_PER_MINUTE in src/http.ts).
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

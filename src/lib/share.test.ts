@@ -77,3 +77,19 @@ describe('share links', () => {
     expect(new Set(s.scenarios.map((x) => x.type))).toEqual(new Set(['personal']));
   });
 });
+
+// External apps (WealthBoard, the Credisim assistant) build pre-filled links by hand:
+// #c=j<base64url(JSON)>, partial inputs merged onto the type's defaults. Keep this working.
+describe('hand-built pre-filled links', () => {
+  const link = (p: unknown) => '#c=j' + Buffer.from(JSON.stringify(p)).toString('base64url');
+  it('opens a home loan with amount, rate, duration and insurance', async () => {
+    const s = (await decodeShare(link({ v: 3, s: [{ type: 'mortgage', amountOnly: true, amount: 280000, rate: 3.4, months: 300, insuranceRate: 0.3 }], m: 'q', l: 'fr' })))!;
+    expect(s.scenarios[0]).toMatchObject({ type: 'mortgage', amountOnly: true, amount: 280000, rate: 3.4, months: 300, insuranceRate: 0.3 });
+    expect(s.lang).toBe('fr');
+    expect(s.mode).toBe('quick');
+  });
+  it('opens a personal loan without insurance', async () => {
+    const s = (await decodeShare(link({ v: 3, s: [{ type: 'personal', amount: 15000, rate: 5.9, months: 60, useInsurance: false }], m: 'q', l: 'en' })))!;
+    expect(s.scenarios[0]).toMatchObject({ type: 'personal', amount: 15000, rate: 5.9, months: 60, useInsurance: false });
+  });
+});
