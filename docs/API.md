@@ -40,7 +40,7 @@ The `error` message names the field and is safe to show to a model or a user. Un
 ## Safety and privacy
 
 - **Input limits:** amount up to €5,000,000, at most 360 months, a rate up to 30 %, insurance up to 2 %, a price up to €20,000,000. The body can be at most 8 KB.
-- **Rate limit:** 60 requests per minute per IP address (Workers rate-limiting binding, free). The IP is used only as a counter key.
+- **Rate limit:** about 60 requests per minute per IP address, after which you get `429` with `Retry-After: 60`. Two layers count requests: an in-memory counter in each Worker instance, and the Workers rate-limiting binding (free, per Cloudflare location). Both are approximate by design, so a client spreading parallel connections across Cloudflare machines can get somewhat more through. A strict global limit would need Durable Objects; it isn't worth it for a free, read-only API. Cloudflare's own DDoS protection applies on top. The IP is used only as a counter key.
 - **No logs:** Workers observability is off, and the handler logs nothing. Amounts, rates and incomes are computed in memory and never stored.
 - **CORS:** `Access-Control-Allow-Origin: *`. The API is public and read-only, with no cookies or credentials.
 - **No key:** the API is free and unauthenticated. If abuse appears, tighten the rate limit in `packages/calc/wrangler.toml` and `RATE_LIMIT_PER_MINUTE` in `src/http.ts`.

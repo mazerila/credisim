@@ -90,7 +90,7 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
   if (options.rateLimit && !(await options.rateLimit(request))) {
-    return fail(429, `Too many requests: the limit is ${RATE_LIMIT_PER_MINUTE} per minute per IP address. Try again in a minute.`, {}, { 'Retry-After': '60' });
+    return fail(429, `Too many requests: the limit is about ${RATE_LIMIT_PER_MINUTE} per minute per IP address. Try again in a minute.`, {}, { 'Retry-After': '60' });
   }
 
   if (path === '/' || path === API_PREFIX) {

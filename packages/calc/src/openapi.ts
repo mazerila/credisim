@@ -28,7 +28,7 @@ const errorSchema = {
 const errors = {
   '400': { description: 'Invalid input: the message names the field', content: { 'application/json': { schema: errorSchema, example: { error: 'rate_percent: Too big: expected number to be <=30', fields: ['rate_percent'] } } } },
   '413': { description: 'Body larger than 8 KB', content: { 'application/json': { schema: errorSchema } } },
-  '429': { description: 'Rate limit reached (60 requests per minute per IP address). See Retry-After.', content: { 'application/json': { schema: errorSchema } } },
+  '429': { description: 'Rate limit reached (about 60 requests per minute per IP address). See Retry-After.', content: { 'application/json': { schema: errorSchema } } },
 };
 
 function operation(id: string, summary: string, description: string, input: z.ZodType, example: object, response: unknown) {
@@ -55,7 +55,7 @@ export function buildOpenApi(origin: string, today = new Date()) {
       description: [
         'French loan calculations from the engine behind https://creditsimulator.web.app: monthly payment, TAEG, insurance, usury and HCSF checks, offer checks and notary fees.',
         'Public, free, no key. Rates are in percent as people say them (3.4 means 3.4 %); amounts in euros. Outputs are rounded to the cent and to 2 decimals for percentages.',
-        `Limits: amount up to €${LIMITS.maxAmount.toLocaleString('en')}, ${LIMITS.maxMonths} months, rate ${LIMITS.maxRatePercent} %, insurance ${LIMITS.maxInsurancePercent} %; 60 requests per minute per IP address.`,
+        `Limits: amount up to €${LIMITS.maxAmount.toLocaleString('en')}, ${LIMITS.maxMonths} months, rate ${LIMITS.maxRatePercent} %, insurance ${LIMITS.maxInsurancePercent} %; about 60 requests per minute per IP address (approximate).`,
         'Privacy: inputs are computed in memory and never written to a log or a database. The simulator website does not use this API and still computes everything in the browser.',
         'Results are estimates for information, not a loan offer.',
       ].join('\n\n'),

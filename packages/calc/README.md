@@ -11,7 +11,7 @@ Credisim's loan engine as three JSON tools, built for small models and other app
 - `src/tools.ts`: zod schemas, input limits (`LIMITS`) and the plain functions. This is the one implementation the public API and the MCP server (`credisim-assistant`) both use.
 - `src/http.ts`: `handleRequest(request, { rateLimit, now })`, a fetch handler (Request → Response) that runs on any modern runtime. It returns 400 `{"error", "fields"}` for bad input, handles CORS and logs nothing.
 - `src/openapi.ts`: an OpenAPI 3.1 document generated from the schemas, with examples computed by the engine.
-- `worker/index.ts` and `wrangler.toml`: the Cloudflare Worker that serves the public API at https://credisim-api.credisim-calc.workers.dev/api/v1 (free plan), with a rate limit of 60 requests per minute per IP and logs off.
+- `worker/index.ts` and `wrangler.toml`: the Cloudflare Worker that serves the public API at https://credisim-api.credisim-calc.workers.dev/api/v1 (free plan), with a rate limit of about 60 requests per minute per IP (in-memory counter per instance plus the Workers binding, both approximate) and logs off.
 
 The engine is imported from `../../src/lib/engine` (`src/engine.ts`), so the numbers are the website's own.
 
