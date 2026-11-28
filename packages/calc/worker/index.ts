@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker entry for the public API (https://credisim-api.<account>.workers.dev).
+ * Cloudflare Worker entry for the public API (https://credisim-api.credisim-calc.workers.dev).
  * Rate limit: Workers rate-limiting binding, keyed by client IP. The IP is only a counter key
  * and is never logged; observability (Workers Logs) is off in wrangler.toml.
  */

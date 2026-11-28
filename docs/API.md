@@ -2,10 +2,11 @@
 
 A small JSON API over the Credisim engine, for agents and other apps. It is a **separate, opt-in surface**. The website does not call it and still computes everything in the browser.
 
-- **Base URL:** `__API_BASE__/api/v1`
+- **Base URL:** `https://credisim-api.credisim-calc.workers.dev/api/v1`
 - **Docs:** `GET /api/v1/openapi.json` (OpenAPI 3.1, generated from the validation schemas, with examples computed by the engine)
 - **Code:** `packages/calc/` (`@credisim/calc`): the three tools as zod schemas and plain functions (shared with the MCP server in `credisim-assistant`), a runtime-neutral fetch handler and the Cloudflare Worker entry
-- **Hosting:** Cloudflare Workers (free plan), Worker `credisim-api`. The Firebase project stays on the free Spark plan.
+- **Hosting:** Cloudflare Workers **free plan** (no paid subscription, no billing), Worker `credisim-api` on the owner's Cloudflare account. The Firebase project stays on the free Spark plan.
+- **Cost: €0, by design.** The free plan allows 100,000 requests a day. Beyond that, Cloudflare refuses requests until the next day instead of charging. Do not subscribe to Workers Paid without the owner's approval.
 
 ## Endpoints
 
@@ -20,7 +21,7 @@ A small JSON API over the Credisim engine, for agents and other apps. It is a **
 Field names and outputs are those of the MCP tools: rates are in percent (`rate_percent: 3.4`), amounts are in euros, and durations are in `months`. Outputs are rounded to the cent, and percentages to 2 decimals.
 
 ```bash
-curl -s -X POST __API_BASE__/api/v1/simulate-loan \
+curl -s -X POST https://credisim-api.credisim-calc.workers.dev/api/v1/simulate-loan \
   -H 'Content-Type: application/json' \
   -d '{"amount":280000,"rate_percent":3.4,"months":300,"insurance_rate_percent":0.3,"monthly_income":5000}'
 ```
@@ -39,7 +40,7 @@ The `error` message names the field and is safe to show to a model or a user. Un
 ## Safety and privacy
 
 - **Input limits:** amount up to €5,000,000, at most 360 months, a rate up to 30 %, insurance up to 2 %, a price up to €20,000,000. The body can be at most 8 KB.
-- **Rate limit:** 60 requests per minute per IP address (Workers rate-limiting binding). The IP is used only as a counter key.
+- **Rate limit:** 60 requests per minute per IP address (Workers rate-limiting binding, free). The IP is used only as a counter key.
 - **No logs:** Workers observability is off, and the handler logs nothing. Amounts, rates and incomes are computed in memory and never stored.
 - **CORS:** `Access-Control-Allow-Origin: *`. The API is public and read-only, with no cookies or credentials.
 - **No key:** the API is free and unauthenticated. If abuse appears, tighten the rate limit in `packages/calc/wrangler.toml` and `RATE_LIMIT_PER_MINUTE` in `src/http.ts`.

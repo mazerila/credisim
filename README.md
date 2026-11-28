@@ -6,7 +6,7 @@ Credisim is a neutral, multilingual (English, French, German, Spanish, Italian) 
 
 No sign-up, no sales call, and nothing leaves the browser: every calculation runs client-side.
 
-For agents and other apps there is also a small, separate [public calculation API](docs/API.md) (simulate a loan, check an offer, notary fees). It is opt-in: the website never calls it.
+For agents and other apps there is also a small, separate [public calculation API](docs/API.md) at `https://credisim-api.credisim-calc.workers.dev/api/v1` (simulate a loan, check an offer, notary fees). It is opt-in: the website never calls it. It is free to run (Cloudflare Workers free plan).
 
 | Light | Dark |
 |---|---|
