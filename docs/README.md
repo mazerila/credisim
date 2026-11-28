@@ -9,7 +9,7 @@
 | [NAMING.md](NAMING.md) | Name research and domain checks |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Firebase Hosting, GitHub Actions deploys and previews, Firestore, API key |
 | [EMBED.md](EMBED.md) | Embeddable widget: snippet, options, auto-height, privacy |
-| [API.md](API.md) | Public calculation API: endpoints, errors, rate limit, privacy, deploy, pre-filled simulator links |
+| [API.md](API.md) | Public REST API: resources, Swagger/OpenAPI docs, errors (RFC 9457), rate limit, privacy, deploy, pre-filled simulator links |
 | [ANALYTICS.md](ANALYTICS.md) | PostHog (EU, cookieless): events, page views, privacy |
 | [planning/planning-report.html](planning/planning-report.html) | Planning report (open in a browser) |
 | [planning/prototype/index.html](planning/prototype/index.html) | Phase 0 single-file prototype (open in a browser) |

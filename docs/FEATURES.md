@@ -144,4 +144,4 @@ Priority: **P0** = MVP · **P1** = v1 · **P2** = v2 / later. ✅ = delivered (a
 | J5 | Cookieless analytics: PostHog EU (shared with Suncast and Mont Valier), no banner, no simulation figures sent | P0 ✅ |
 | J6 | Quarterly data-refresh checklist / reminder | P1 |
 | J7 | Link previews: Open Graph + Twitter card with a 1200×630 image (`public/og.jpg`, under 300 KB for WhatsApp), logo favicon and Apple touch icon | P1 ✅ |
-| J8 | Public calculation API (opt-in, separate from the site): simulate a loan, check an offer, notary fees; OpenAPI, 400 errors naming the field, about 60 requests/min per IP, no logs; Cloudflare Workers free plan, €0 (docs/API.md) | P2 ✅ |
+| J8 | Public REST API (opt-in, separate from the site): loan simulations, offer checks, notary fees (GET query or POST JSON), usury rates; Swagger UI + OpenAPI 3.1, RFC 9457 errors naming the field, about 60 requests/min per IP, no logs; Cloudflare Workers free plan, €0 (docs/API.md) | P2 ✅ |

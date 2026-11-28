@@ -1,41 +1,69 @@
 # Public calculation API
 
-A small JSON API over the Credisim engine, for agents and other apps. It is a **separate, opt-in surface**. The website does not call it and still computes everything in the browser.
+A REST API over the Credisim engine, for agents and other apps. It is a **separate, opt-in surface**. The website does not call it and still computes everything in the browser.
 
 - **Base URL:** `https://credisim-api.credisim-calc.workers.dev/api/v1`
-- **Docs:** `GET /api/v1/openapi.json` (OpenAPI 3.1, generated from the validation schemas, with examples computed by the engine)
-- **Code:** `packages/calc/` (`@credisim/calc`): the three tools as zod schemas and plain functions (shared with the MCP server in `credisim-assistant`), a runtime-neutral fetch handler and the Cloudflare Worker entry
+- **Interactive docs (Swagger UI):** https://credisim-api.credisim-calc.workers.dev/api/v1/docs, where every endpoint has a working "Try it out" button
+- **OpenAPI 3.1:** `GET /api/v1/openapi.json`. It's generated from the validation schemas, with example responses computed by the engine. It passes `redocly lint` (recommended rules) with no errors or warnings, and works in Postman, Insomnia and client generators.
+- **Code:** `packages/calc/` (`@credisim/calc`): the tools as zod schemas and plain functions (shared with the MCP server in `credisim-assistant`), the resources, a runtime-neutral fetch handler and the Cloudflare Worker entry
 - **Hosting:** Cloudflare Workers **free plan** (no paid subscription, no billing), Worker `credisim-api` on the owner's Cloudflare account. The Firebase project stays on the free Spark plan.
 - **Cost: €0, by design.** The free plan allows 100,000 requests a day. Beyond that, Cloudflare refuses requests until the next day instead of charging. Do not subscribe to Workers Paid without the owner's approval.
 
-## Endpoints
+## Resources
 
-| Method | Path | What it does |
+| Method | Path | What it returns |
 |---|---|---|
-| POST | `/api/v1/simulate-loan` | Monthly payment, insurance, total cost, TAEG, and the usury, 35 % debt-ratio and 25-year checks |
-| POST | `/api/v1/check-offer` | Recomputes an offer's payment, rate, TAEG and total cost and compares them with the stated figures |
-| POST | `/api/v1/notary-fees` | Transfer taxes, notary emoluments with VAT, and other costs for a purchase in France |
-| GET | `/api/v1` | Index of the endpoints |
-| GET | `/api/v1/openapi.json` | OpenAPI document |
+| GET, POST | `/loan-simulations` | Monthly payment, insurance, total cost, TAEG, and the usury, 35 % debt-ratio and 25-year checks |
+| GET, POST | `/offer-checks` | An offer's payment, rate, TAEG and total cost, recomputed and compared with the stated figures |
+| GET, POST | `/notary-fees` | Transfer taxes, notary emoluments with VAT, and other costs for a purchase in France |
+| GET | `/usury-rates` | Usury rate tables (legal maximum TAEG) per quarter, newest first |
+| GET | `/usury-rates/{quarter}` | One table: `current` or a quarter like `2026-Q4` (404 if unknown) |
+| GET | `/` (that is, `/api/v1`) | Index of the resources |
+| GET | `/docs`, `/openapi.json` | Swagger UI and the OpenAPI document |
 
-Field names and outputs are those of the MCP tools: rates are in percent (`rate_percent: 3.4`), amounts are in euros, and durations are in `months`. Outputs are rounded to the cent, and percentages to 2 decimals.
+Paths are relative to the base URL. `https://credisim-api.credisim-calc.workers.dev/` redirects to the docs.
+
+**Calculations are read-only resources.** Send the inputs as query parameters with `GET`, or as a JSON body with `POST`. Both return `200` with the result, and nothing is created or stored. Field names and outputs are those of the MCP tools: rates are in percent (`rate_percent=3.4`), amounts are in euros, and durations are in `months`. Outputs are rounded to the cent, and percentages to 2 decimals. Unknown fields are rejected, so a typo like `rate` instead of `rate_percent` is reported rather than ignored.
 
 ```bash
-curl -s -X POST https://credisim-api.credisim-calc.workers.dev/api/v1/simulate-loan \
+# GET with query parameters
+curl -s 'https://credisim-api.credisim-calc.workers.dev/api/v1/loan-simulations?amount=280000&rate_percent=3.4&months=300&insurance_rate_percent=0.3'
+
+# POST with a JSON body (same result)
+curl -s -X POST https://credisim-api.credisim-calc.workers.dev/api/v1/loan-simulations \
   -H 'Content-Type: application/json' \
-  -d '{"amount":280000,"rate_percent":3.4,"months":300,"insurance_rate_percent":0.3,"monthly_income":5000}'
+  -d '{"amount":280000,"rate_percent":3.4,"months":300,"insurance_rate_percent":0.3}'
+
+curl -s 'https://credisim-api.credisim-calc.workers.dev/api/v1/usury-rates/current'
 ```
+
+**Deprecated paths:** `POST /simulate-loan` and `POST /check-offer`, from the first version (28 Nov 2026), still work and return the same result. They also send `Deprecation` (RFC 9745) and `Link: </api/v1/loan-simulations>; rel="successor-version"` headers. Use the resources above instead.
 
 ## Errors
 
-| Status | When | Body |
-|---|---|---|
-| 400 | Invalid JSON, missing, out-of-range or unknown field | `{"error": "amount: Too big: expected number to be <=5000000", "fields": ["amount"]}` |
-| 404 / 405 | Unknown path, or the wrong method | `{"error": "..."}` |
-| 413 | Body over 8 KB | `{"error": "..."}` |
-| 429 | Over the rate limit (`Retry-After: 60`) | `{"error": "..."}` |
+Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details (`Content-Type: application/problem+json`):
 
-The `error` message names the field and is safe to show to a model or a user. Unknown fields are rejected rather than ignored, so a typo like `rate` instead of `rate_percent` is reported.
+```json
+{
+  "type": "about:blank",
+  "title": "Invalid input",
+  "status": 400,
+  "detail": "amount: Too big: expected number to be <=5000000",
+  "error": "amount: Too big: expected number to be <=5000000",
+  "fields": ["amount"],
+  "errors": [{ "field": "amount", "message": "Too big: expected number to be <=5000000" }]
+}
+```
+
+| Status | When |
+|---|---|
+| 400 | Invalid JSON; a missing, out-of-range, non-numeric or unknown field |
+| 404 | Unknown resource or quarter |
+| 405 | Wrong method (see the `Allow` header) |
+| 413 | Body over 8 KB |
+| 429 | Over the rate limit (`Retry-After: 60`) |
+
+`detail` names the field and is safe to show to a model or a user. `error` repeats it for clients of the first version.
 
 ## Safety and privacy
 

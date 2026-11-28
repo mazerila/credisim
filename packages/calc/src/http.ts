@@ -1,26 +1,25 @@
 /**
- * The public API as one runtime-neutral fetch handler (Request → Response), so it runs on
- * Cloudflare Workers, Deno, Bun or Node 18+ unchanged. It never logs anything: request bodies
- * hold amounts, rates and incomes, and those stay out of every log.
+ * The public REST API as one runtime-neutral fetch handler (Request → Response), so it runs on
+ * Cloudflare Workers, Deno, Bun or Node 18+ unchanged. It never logs anything: requests hold
+ * amounts, rates and incomes, and those stay out of every log.
+ *
+ *   GET  /api/v1/loan-simulations?amount=…   (or POST with a JSON body)   also offer-checks, notary-fees
+ *   GET  /api/v1/usury-rates, /usury-rates/current, /usury-rates/{quarter}
+ *   GET  /api/v1/docs (Swagger UI), /api/v1/openapi.json
+ * Errors are RFC 9457 problem details (application/problem+json).
  */
 import { z } from 'zod';
-import { buildOpenApi } from './openapi';
-import { checkOffer, checkOfferInput, notaryFees, notaryFeesInput, simulateLoan, simulateLoanInput } from './tools';
+import { swaggerPage } from './docs';
+import { buildOpenApi, inputJsonSchema } from './openapi';
+import { CALC_RESOURCES, getUsuryRates, listUsuryRates, type CalcResource } from './resources';
 
 export const API_PREFIX = '/api/v1';
 /** Request bodies above this size are refused before parsing (the largest valid body is well under 1 KB). */
 export const MAX_BODY_BYTES = 8_192;
 /** Must match [[ratelimits]] in wrangler.toml. */
 export const RATE_LIMIT_PER_MINUTE = 60;
-
-type Tool = { schema: z.ZodObject; run: (input: never, today: Date) => unknown };
-
-// Strict on the HTTP side: an unknown field ("rate" instead of "rate_percent") is a 400, not silently dropped.
-export const ROUTES: Record<string, Tool> = {
-  'simulate-loan': { schema: simulateLoanInput.strict(), run: simulateLoan as Tool['run'] },
-  'check-offer': { schema: checkOfferInput.strict(), run: checkOffer as Tool['run'] },
-  'notary-fees': { schema: notaryFeesInput.strict(), run: (x) => notaryFees(x) },
-};
+/** When the pre-REST paths (/simulate-loan, /check-offer) were deprecated: 2026-11-29 (RFC 9745). */
+const DEPRECATED_AT = '@1795910400';
 
 export interface HandlerOptions {
   /** Returns false when the caller is over its limit. Leave out to disable rate limiting (tests, local). */
@@ -33,99 +32,167 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Expose-Headers': 'Retry-After, RateLimit-Policy, Deprecation, Link',
   'Access-Control-Max-Age': '86400',
 };
+
+const BASE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...CORS };
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body, null, 2), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...CORS,
-      ...extra,
-    },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...BASE_HEADERS, ...extra },
   });
 }
 
-const fail = (status: number, error: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
-  json({ error, ...extra }, status, headers);
+const TITLES: Record<number, string> = {
+  400: 'Invalid input',
+  404: 'Not found',
+  405: 'Method not allowed',
+  413: 'Body too large',
+  429: 'Too many requests',
+  500: 'Internal error',
+};
+
+/**
+ * RFC 9457 problem details. `error` repeats `detail` (the field-naming message), kept for clients
+ * written against the first version of the API.
+ */
+export function problem(status: number, detail: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify({ type: 'about:blank', title: TITLES[status] ?? 'Error', status, detail, error: detail, ...extra }, null, 2), {
+    status,
+    headers: { 'Content-Type': 'application/problem+json; charset=utf-8', ...BASE_HEADERS, ...headers },
+  });
+}
 
 /** "amount: Too big: expected number to be <=5000000" — names the field so an agent can fix its call. */
-export function describeIssues(error: z.ZodError): { error: string; fields: string[] } {
-  const fields: string[] = [];
+export function describeIssues(error: z.ZodError) {
+  const errors: { field: string; message: string }[] = [];
   const parts = error.issues.map((i) => {
-    const keys = i.code === 'unrecognized_keys' ? i.keys : [];
-    const field = i.path.length ? i.path.join('.') : keys.join(', ');
-    if (field) fields.push(field);
+    const field = i.path.length ? i.path.join('.') : i.code === 'unrecognized_keys' ? i.keys.join(', ') : '';
+    errors.push({ field, message: i.message });
     // Custom messages often start with the field name already.
     return field && i.code !== 'unrecognized_keys' && !i.message.startsWith(field) ? `${field}: ${i.message}` : i.message;
   });
-  return { error: parts.join('; '), fields };
+  return { detail: parts.join('; '), fields: errors.map((e) => e.field).filter(Boolean), errors };
 }
 
 async function readJson(request: Request): Promise<{ ok: true; value: unknown } | { ok: false; response: Response }> {
-  const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > MAX_BODY_BYTES) return { ok: false, response: fail(413, `Body too large (max ${MAX_BODY_BYTES} bytes)`) };
+  const tooLarge = () => ({ ok: false as const, response: problem(413, `Body too large (max ${MAX_BODY_BYTES} bytes)`) });
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return tooLarge();
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    return { ok: false, response: fail(413, `Body too large (max ${MAX_BODY_BYTES} bytes)`) };
-  }
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return tooLarge();
   try {
     const value = JSON.parse(text || 'null');
     if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-      return { ok: false, response: fail(400, 'Body must be a JSON object, e.g. {"amount": 280000, "rate_percent": 3.4, "months": 300}') };
+      return { ok: false, response: problem(400, 'Body must be a JSON object, e.g. {"amount": 280000, "rate_percent": 3.4, "months": 300}') };
     }
     return { ok: true, value };
   } catch {
-    return { ok: false, response: fail(400, 'Body is not valid JSON') };
+    return { ok: false, response: problem(400, 'Body is not valid JSON') };
   }
 }
+
+/** Query string → object, typed from the input schema ("280000" → 280000, "true" → true). Bad values stay strings, so validation names them. */
+export function queryToObject(params: URLSearchParams, resource: CalcResource): Record<string, unknown> {
+  const props = (inputJsonSchema(resource).properties ?? {}) as Record<string, { type?: string }>;
+  const out: Record<string, unknown> = {};
+  params.forEach((raw, key) => {
+    const type = props[key]?.type;
+    const v = raw.trim();
+    if ((type === 'number' || type === 'integer') && v !== '' && Number.isFinite(Number(v))) out[key] = Number(v);
+    else if (type === 'boolean' && (v === 'true' || v === 'false')) out[key] = v === 'true';
+    else out[key] = raw;
+  });
+  return out;
+}
+
+const methodNotAllowed = (allow: string) => problem(405, `Use ${allow.replace(', OPTIONS', '')}`, {}, { Allow: allow });
 
 export async function handleRequest(request: Request, options: HandlerOptions = {}): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
+  const today = () => options.now?.() ?? new Date();
+  const method = request.method === 'HEAD' ? 'GET' : request.method;
 
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
   if (options.rateLimit && !(await options.rateLimit(request))) {
-    return fail(429, `Too many requests: the limit is about ${RATE_LIMIT_PER_MINUTE} per minute per IP address. Try again in a minute.`, {}, { 'Retry-After': '60' });
+    return problem(429, `The limit is about ${RATE_LIMIT_PER_MINUTE} requests per minute per IP address. Try again in a minute.`, {}, { 'Retry-After': '60' });
   }
 
-  if (path === '/' || path === API_PREFIX) {
-    if (request.method !== 'GET') return fail(405, 'Use GET', {}, { Allow: 'GET' });
+  if (path === '/' || path === '/api') {
+    return new Response(null, { status: 302, headers: { Location: `${API_PREFIX}/docs`, ...BASE_HEADERS } });
+  }
+  if (!path.startsWith(API_PREFIX)) return problem(404, `Unknown path. The API lives under ${API_PREFIX}; docs at ${API_PREFIX}/docs`);
+  const rest = path.slice(API_PREFIX.length).replace(/^\//, '');
+
+  // --- Index, docs, OpenAPI -------------------------------------------------------------
+  if (rest === '' || rest === 'docs' || rest === 'openapi.json') {
+    if (method !== 'GET') return methodNotAllowed('GET, OPTIONS');
+    if (rest === 'docs') {
+      return new Response(swaggerPage(`${API_PREFIX}/openapi.json`), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', ...BASE_HEADERS, 'Cache-Control': 'public, max-age=3600' },
+      });
+    }
+    if (rest === 'openapi.json') return json(buildOpenApi(url.origin, today()), 200, { 'Cache-Control': 'public, max-age=3600' });
+    const base = `${url.origin}${API_PREFIX}`;
     return json({
       name: 'Credisim calculation API',
       version: 'v1',
-      docs: `${url.origin}${API_PREFIX}/openapi.json`,
-      endpoints: Object.keys(ROUTES).map((r) => `POST ${url.origin}${API_PREFIX}/${r}`),
+      docs: `${base}/docs`,
+      openapi: `${base}/openapi.json`,
+      resources: {
+        ...Object.fromEntries(CALC_RESOURCES.map((r) => [r.path, `${base}/${r.path}`])),
+        'usury-rates': `${base}/usury-rates`,
+      },
       simulator: 'https://creditsimulator.web.app',
     });
   }
 
-  if (path === `${API_PREFIX}/openapi.json`) {
-    if (request.method !== 'GET') return fail(405, 'Use GET', {}, { Allow: 'GET' });
-    return json(buildOpenApi(url.origin, options.now?.() ?? new Date()), 200, { 'Cache-Control': 'public, max-age=3600' });
+  // --- Usury rates (reference data) -----------------------------------------------------
+  const usury = rest.match(/^usury-rates(?:\/([^/]+))?$/);
+  if (usury) {
+    if (method !== 'GET') return methodNotAllowed('GET, OPTIONS');
+    if (!usury[1]) return json(listUsuryRates(today()));
+    const one = getUsuryRates(decodeURIComponent(usury[1]), today());
+    return one ? json(one) : problem(404, `No usury table for "${usury[1]}". Use "current" or a quarter like 2026-Q4; GET ${API_PREFIX}/usury-rates lists them.`);
   }
 
-  const name = path.startsWith(`${API_PREFIX}/`) ? path.slice(API_PREFIX.length + 1) : '';
-  const tool = ROUTES[name];
-  if (!tool) return fail(404, `Unknown endpoint. Available: ${Object.keys(ROUTES).map((r) => `POST ${API_PREFIX}/${r}`).join(', ')}`);
-  if (request.method !== 'POST') return fail(405, 'Use POST with a JSON body', {}, { Allow: 'POST, OPTIONS' });
+  // --- Calculations ----------------------------------------------------------------------
+  const resource = CALC_RESOURCES.find((r) => r.path === rest);
+  const legacy = resource ? undefined : CALC_RESOURCES.find((r) => r.legacyPath === rest);
+  const target = resource ?? legacy;
+  if (!target) {
+    const list = [...CALC_RESOURCES.map((r) => r.path), 'usury-rates'].map((p) => `${API_PREFIX}/${p}`).join(', ');
+    return problem(404, `Unknown resource. Available: ${list}. Docs: ${API_PREFIX}/docs`);
+  }
+  // Legacy paths were POST-only; keep them exactly that way.
+  if (legacy && method !== 'POST') return methodNotAllowed('POST, OPTIONS');
+  if (method !== 'GET' && method !== 'POST') return methodNotAllowed('GET, POST, OPTIONS');
 
-  const body = await readJson(request);
-  if (!body.ok) return body.response;
+  let input: unknown;
+  if (method === 'GET') {
+    input = queryToObject(url.searchParams, target);
+  } else {
+    const body = await readJson(request);
+    if (!body.ok) return body.response;
+    input = body.value;
+  }
 
-  const parsed = tool.schema.safeParse(body.value);
+  const parsed = target.schema.safeParse(input);
   if (!parsed.success) {
-    const { error, fields } = describeIssues(parsed.error);
-    return fail(400, error, { fields });
+    const { detail, fields, errors } = describeIssues(parsed.error);
+    return problem(400, detail, { fields, errors });
   }
+
+  const headers: Record<string, string> = legacy
+    ? { Deprecation: DEPRECATED_AT, Link: `<${API_PREFIX}/${target.path}>; rel="successor-version"` }
+    : {};
   try {
-    return json(tool.run(parsed.data as never, options.now?.() ?? new Date()));
+    return json(target.run(parsed.data as never, today()), 200, headers);
   } catch {
     // Never echo internals or inputs.
-    return fail(500, 'Internal error');
+    return problem(500, 'Internal error');
   }
 }

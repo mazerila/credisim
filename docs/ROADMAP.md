@@ -66,6 +66,7 @@ Single HTML file: project budget, loan, insurance (initial vs remaining capital)
 - `packages/calc`: the MCP tools (simulate_loan, check_offer, notary_fees) moved here as the single implementation; HTTP handler, OpenAPI 3.1, 400 errors naming the field
 - Served by a Cloudflare Worker (free plan, €0: about 60 requests/min per IP via an in-memory counter plus the Workers binding, logs off); Firebase stays on Spark. The website still computes in the browser
 - Pre-filled simulator links (`#c=j<base64url JSON>`) documented for agents, with a contract test
+- 2026-11-29, at the owner's request: standard REST design. Resources `/loan-simulations`, `/offer-checks`, `/notary-fees` (GET query parameters or POST JSON), `/usury-rates[/{quarter}]`; Swagger UI at `/api/v1/docs`; RFC 9457 problem details; the first-version paths are kept as deprecated aliases
 - Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI
 
 ### Next
