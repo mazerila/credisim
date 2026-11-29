@@ -14,7 +14,7 @@
     "rewrites": [
       {
         "source": "/api",
-        "destination": "/api/index.html"
+        "destination": "/api.html"
       },
       {
         "source": "**",
@@ -63,22 +63,20 @@
         ]
       },
       {
-        "source": "/api/**",
+        "source": "/api.html",
         "headers": [
           {
             "key": "Cache-Control",
             "value": "no-cache"
           }
         ]
-      },
+      }
+    ],
+    "redirects": [
       {
-        "source": "/api",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
+        "source": "/api/",
+        "destination": "/api",
+        "type": 301
       }
     ]
   },

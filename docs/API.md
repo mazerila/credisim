@@ -3,7 +3,7 @@
 A REST API over the Credisim engine, for agents and other apps. It is a **separate, opt-in surface**. The website does not call it and still computes everything in the browser.
 
 - **Base URL:** `https://api.creditsimulator.workers.dev/api/v1`
-- **Docs (Swagger UI):** https://creditsimulator.web.app/api (on the website, in the site's light and dark themes; `public/api/index.html`), where every endpoint has a working "Try it out" button. The same docs are also served by the API at `/api/v1/docs`, and `https://api.creditsimulator.workers.dev/` redirects to the website page.
+- **Docs (Swagger UI):** https://creditsimulator.web.app/api (on the website, in the site's light and dark themes; `public/api.html`), where every endpoint has a working "Try it out" button. The same docs are also served by the API at `/api/v1/docs`, and `https://api.creditsimulator.workers.dev/` redirects to the website page.
 - **OpenAPI 3.1:** `GET /api/v1/openapi.json`. It's generated from the validation schemas, with example responses computed by the engine. It passes `redocly lint` (recommended rules) with no errors or warnings, and works in Postman, Insomnia and client generators.
 - **Code:** `packages/calc/` (`@credisim/calc`): the tools as zod schemas and plain functions (shared with the MCP server in `credisim-assistant`), the resources, a runtime-neutral fetch handler and the Cloudflare Worker entry
 - **Hosting:** Cloudflare Workers **free plan** (no paid subscription, no billing), Worker `api` on the owner's Cloudflare account (workers.dev subdomain `creditsimulator`). The Firebase project stays on the free Spark plan.
