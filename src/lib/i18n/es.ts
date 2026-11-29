@@ -83,6 +83,7 @@ export const es: Dict = {
   developedBy: 'Desarrollado por', developedByAria: 'Desarrollado por Antoine Mokhtari, Bald Studio',
   footSources: 'Tipos máximos legales (Francia): Banque de France, {q}. Reglas de concesión: HCSF, confirmadas en marzo de 2026. Gastos de notaría según el baremo francés 2026; el coste de la garantía es estimado.',
   footDisclaimer: 'Simulación orientativa. No es una oferta de préstamo ni sustituye la oferta de tu banco.',
+  footApi: 'Desarrolladores: API REST gratuita',
   footPrivacy: 'Todo se calcula en tu navegador. Tus cifras solo se guardan si creas un enlace para compartir o las guardas en tu cuenta opcional. Las estadísticas de visita son anónimas y sin cookies.',
 
   tip_taeg: 'TAE (en Francia, TAEG): el tipo anual que incluye intereses, seguro, comisiones y garantía. Es la cifra para comparar ofertas.',

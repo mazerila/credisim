@@ -67,6 +67,7 @@ Single HTML file: project budget, loan, insurance (initial vs remaining capital)
 - Served by a Cloudflare Worker (free plan, €0: about 60 requests/min per IP via an in-memory counter plus the Workers binding, logs off); Firebase stays on Spark. The website still computes in the browser
 - Pre-filled simulator links (`#c=j<base64url JSON>`) documented for agents, with a contract test
 - 2026-11-29, at the owner's request: standard REST design. Resources `/loan-simulations`, `/offer-checks`, `/notary-fees` (GET query parameters or POST JSON), `/usury-rates[/{quarter}]`; Swagger UI at `/api/v1/docs`; RFC 9457 problem details; the first-version paths are kept as deprecated aliases
+- 2026-11-29: cleaner address `api.creditsimulator.workers.dev` (Worker `api`, subdomain `creditsimulator`), docs page on the website at `/api` with a footer link. Firebase Blaze was ruled out: no hard spending cap
 - Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI
 
 ### Next

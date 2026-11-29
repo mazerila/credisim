@@ -83,6 +83,7 @@ export const fr: Dict = {
   developedBy: 'Développé par', developedByAria: 'Développé par Antoine Mokhtari, Bald Studio',
   footSources: 'Taux d’usure : Banque de France, {q}. Règles d’octroi : HCSF, confirmées en mars 2026. Frais de notaire selon le barème réglementé 2026 ; coût de la garantie estimé.',
   footDisclaimer: 'Simulation indicative. Elle ne constitue pas une offre de prêt et ne remplace pas l’offre de votre banque.',
+  footApi: 'Développeurs : API REST gratuite',
   footPrivacy: 'Tous les calculs sont faits dans votre navigateur. Vos chiffres ne sont enregistrés que si vous créez un lien de partage ou les sauvegardez dans votre compte facultatif. Les statistiques de visite sont anonymes et sans cookies.',
 
   tip_taeg: 'TAEG (taux annuel effectif global) : le taux annuel qui inclut intérêts, assurance, frais et garantie. C’est lui qu’il faut comparer entre les offres.',

@@ -81,6 +81,7 @@ export const en = {
   developedBy: 'Developed by', developedByAria: 'Developed by Antoine Mokhtari, Bald Studio',
   footSources: 'Legal maximum rates: Banque de France, {q}. Lending rules: HCSF, confirmed March 2026. Notary fees use the 2026 regulated scale; the guarantee cost is an estimate.',
   footDisclaimer: 'Simulation for information only. It is not a loan offer and does not replace the offer from your bank.',
+  footApi: 'Developers: free REST API',
   footPrivacy: 'Everything is calculated in your browser. Your figures are only stored if you create a share link or save them to your optional account. Visit statistics are anonymous and use no cookies.',
 
   // ⓘ explanations

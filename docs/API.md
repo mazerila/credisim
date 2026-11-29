@@ -2,11 +2,12 @@
 
 A REST API over the Credisim engine, for agents and other apps. It is a **separate, opt-in surface**. The website does not call it and still computes everything in the browser.
 
-- **Base URL:** `https://credisim-api.credisim-calc.workers.dev/api/v1`
-- **Interactive docs (Swagger UI):** https://credisim-api.credisim-calc.workers.dev/api/v1/docs, where every endpoint has a working "Try it out" button
+- **Base URL:** `https://api.creditsimulator.workers.dev/api/v1`
+- **Docs (Swagger UI):** https://creditsimulator.web.app/api (on the website, in the site's light and dark themes; `public/api/index.html`), where every endpoint has a working "Try it out" button. The same docs are also served by the API at `/api/v1/docs`, and `https://api.creditsimulator.workers.dev/` redirects to the website page.
 - **OpenAPI 3.1:** `GET /api/v1/openapi.json`. It's generated from the validation schemas, with example responses computed by the engine. It passes `redocly lint` (recommended rules) with no errors or warnings, and works in Postman, Insomnia and client generators.
 - **Code:** `packages/calc/` (`@credisim/calc`): the tools as zod schemas and plain functions (shared with the MCP server in `credisim-assistant`), the resources, a runtime-neutral fetch handler and the Cloudflare Worker entry
-- **Hosting:** Cloudflare Workers **free plan** (no paid subscription, no billing), Worker `credisim-api` on the owner's Cloudflare account. The Firebase project stays on the free Spark plan.
+- **Hosting:** Cloudflare Workers **free plan** (no paid subscription, no billing), Worker `api` on the owner's Cloudflare account (workers.dev subdomain `creditsimulator`). The Firebase project stays on the free Spark plan.
+- **Why not `creditsimulator.web.app/api/v1`?** Firebase Hosting can only run code or proxy requests through Cloud Functions or Cloud Run, and both need the Blaze plan: a billing account with no hard spending cap, which is risky for a public, unauthenticated endpoint. A shared custom domain (e.g. `credisim.com` and `api.credisim.com`) is the clean next step if a domain is ever bought.
 - **Cost: €0, by design.** The free plan allows 100,000 requests a day. Beyond that, Cloudflare refuses requests until the next day instead of charging. Do not subscribe to Workers Paid without the owner's approval.
 
 ## Resources
@@ -21,20 +22,20 @@ A REST API over the Credisim engine, for agents and other apps. It is a **separa
 | GET | `/` (that is, `/api/v1`) | Index of the resources |
 | GET | `/docs`, `/openapi.json` | Swagger UI and the OpenAPI document |
 
-Paths are relative to the base URL. `https://credisim-api.credisim-calc.workers.dev/` redirects to the docs.
+Paths are relative to the base URL.
 
 **Calculations are read-only resources.** Send the inputs as query parameters with `GET`, or as a JSON body with `POST`. Both return `200` with the result, and nothing is created or stored. Field names and outputs are those of the MCP tools: rates are in percent (`rate_percent=3.4`), amounts are in euros, and durations are in `months`. Outputs are rounded to the cent, and percentages to 2 decimals. Unknown fields are rejected, so a typo like `rate` instead of `rate_percent` is reported rather than ignored.
 
 ```bash
 # GET with query parameters
-curl -s 'https://credisim-api.credisim-calc.workers.dev/api/v1/loan-simulations?amount=280000&rate_percent=3.4&months=300&insurance_rate_percent=0.3'
+curl -s 'https://api.creditsimulator.workers.dev/api/v1/loan-simulations?amount=280000&rate_percent=3.4&months=300&insurance_rate_percent=0.3'
 
 # POST with a JSON body (same result)
-curl -s -X POST https://credisim-api.credisim-calc.workers.dev/api/v1/loan-simulations \
+curl -s -X POST https://api.creditsimulator.workers.dev/api/v1/loan-simulations \
   -H 'Content-Type: application/json' \
   -d '{"amount":280000,"rate_percent":3.4,"months":300,"insurance_rate_percent":0.3}'
 
-curl -s 'https://credisim-api.credisim-calc.workers.dev/api/v1/usury-rates/current'
+curl -s 'https://api.creditsimulator.workers.dev/api/v1/usury-rates/current'
 ```
 
 **Deprecated paths:** `POST /simulate-loan` and `POST /check-offer`, from the first version (28 Nov 2026), still work and return the same result. They also send `Deprecation` (RFC 9745) and `Link: </api/v1/loan-simulations>; rel="successor-version"` headers. Use the resources above instead.

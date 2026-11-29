@@ -83,6 +83,7 @@ export const it: Dict = {
   developedBy: 'Sviluppato da', developedByAria: 'Sviluppato da Antoine Mokhtari, Bald Studio',
   footSources: 'Tassi massimi legali (Francia): Banque de France, {q}. Regole di concessione: HCSF, confermate a marzo 2026. Spese notarili secondo la tariffa francese 2026; il costo della garanzia è stimato.',
   footDisclaimer: 'Simulazione indicativa. Non è un’offerta di prestito e non sostituisce l’offerta della tua banca.',
+  footApi: 'Sviluppatori: API REST gratuita',
   footPrivacy: 'Tutto è calcolato nel tuo browser. I tuoi dati sono salvati solo se crei un link di condivisione o li salvi nel tuo account facoltativo. Le statistiche di visita sono anonime e senza cookie.',
 
   tip_taeg: 'TAEG: il tasso annuo che include interessi, assicurazione, spese e garanzia. È il numero con cui confrontare le offerte.',

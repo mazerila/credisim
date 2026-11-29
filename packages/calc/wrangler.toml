@@ -1,6 +1,6 @@
 # Public calculation API (opt-in, separate from the website, which stays fully client-side).
 # Deploy: npx wrangler@4 deploy   (from packages/calc)
-name = "credisim-api"
+name = "api"
 main = "worker/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true

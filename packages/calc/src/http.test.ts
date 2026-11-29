@@ -151,3 +151,12 @@ describe('CORS, index, docs and OpenAPI', () => {
     }
   });
 });
+
+describe('public docs page option', () => {
+  it('redirects / and links the index to the given docs page', async () => {
+    const opts = { docsUrl: 'https://site.example/api' };
+    const root = await handleRequest(new Request(BASE + '/'), opts);
+    expect(root.headers.get('location')).toBe('https://site.example/api');
+    expect((await (await handleRequest(new Request(BASE + '/api/v1'), opts)).json()).docs).toBe('https://site.example/api');
+  });
+});

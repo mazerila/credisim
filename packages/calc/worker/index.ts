@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker entry for the public API (https://credisim-api.credisim-calc.workers.dev).
+ * Cloudflare Worker entry for the public API (https://api.creditsimulator.workers.dev).
  * Rate limit: an in-memory counter per isolate plus the Workers rate-limiting binding, keyed by
  * client IP. The IP is only a counter key and is never logged; observability (Workers Logs) is off
  * in wrangler.toml.
@@ -21,6 +21,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const limiter = env.LIMITER;
     const response = await handleRequest(request, {
+      docsUrl: 'https://creditsimulator.web.app/api',
       rateLimit: async (req) => {
         const key = req.headers.get('cf-connecting-ip') ?? 'unknown';
         if (!local(key)) return false;

@@ -26,6 +26,8 @@ export interface HandlerOptions {
   rateLimit?: (request: Request) => Promise<boolean>;
   /** Clock for the usury table; tests pin it. */
   now?: () => Date;
+  /** Public docs page that / redirects to and the index links to. Defaults to this API's own Swagger UI. */
+  docsUrl?: string;
 }
 
 const CORS = {
@@ -122,7 +124,7 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
   }
 
   if (path === '/' || path === '/api') {
-    return new Response(null, { status: 302, headers: { Location: `${API_PREFIX}/docs`, ...BASE_HEADERS } });
+    return new Response(null, { status: 302, headers: { Location: options.docsUrl ?? `${API_PREFIX}/docs`, ...BASE_HEADERS } });
   }
   if (!path.startsWith(API_PREFIX)) return problem(404, `Unknown path. The API lives under ${API_PREFIX}; docs at ${API_PREFIX}/docs`);
   const rest = path.slice(API_PREFIX.length).replace(/^\//, '');
@@ -140,7 +142,7 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
     return json({
       name: 'Credisim calculation API',
       version: 'v1',
-      docs: `${base}/docs`,
+      docs: options.docsUrl ?? `${base}/docs`,
       openapi: `${base}/openapi.json`,
       resources: {
         ...Object.fromEntries(CALC_RESOURCES.map((r) => [r.path, `${base}/${r.path}`])),

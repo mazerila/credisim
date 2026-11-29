@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credisim API</title>
+  <meta name="description" content="Free REST API for French loan calculations: loan simulations, offer checks, notary fees and usury rates. OpenAPI 3.1 and Swagger docs.">
+  <link rel="canonical" href="https://creditsimulator.web.app/api">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+  <script>
+    // Same theme choice as the simulator (light / dark / system).
+    try { var t = localStorage.getItem('credisim.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #f5f5f7; --surface: #ffffff; --text: #1d1d1f; --text-2: #6e6e73; --sep: #d2d2d7;
+      --accent: #0071e3; --nav: rgba(245, 245, 247, 0.8);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #16171b; --surface: #222328; --text: #f5f5f7; --text-2: #b4b7c0; --sep: #3b3d46;
+        --accent: #3ea0ff; --nav: rgba(22, 23, 27, 0.82);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #16171b; --surface: #222328; --text: #f5f5f7; --text-2: #b4b7c0; --sep: #3b3d46;
+      --accent: #3ea0ff; --nav: rgba(22, 23, 27, 0.82);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--nav);
+      backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--sep);
+    }
+    .bar { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; letter-spacing: -0.01em; }
+    .brand img { width: 28px; height: 28px; }
+    .brand span { color: var(--text-2); font-weight: 400; }
+    nav { display: flex; gap: 16px; font-size: 14px; }
+    nav a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+    nav a:hover { text-decoration: underline; }
+    .intro { max-width: 1200px; margin: 0 auto; padding: 32px 16px 0; }
+    .intro h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; letter-spacing: -0.02em; }
+    .intro p { margin: 0 0 8px; color: var(--text-2); max-width: 70ch; }
+    .intro code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); border: 1px solid var(--sep); border-radius: 8px; padding: 2px 6px; color: var(--text); word-break: break-all; }
+    main { max-width: 1200px; margin: 16px auto 48px; padding: 0 16px; }
+    .card { background: var(--surface); border-radius: 18px; padding: 8px 0; overflow: hidden; }
+    /* Swagger UI has no dark theme: invert it, then re-invert images and the method colours. */
+    .swagger-ui .info { display: none; }
+    .swagger-ui .scheme-container { box-shadow: none; background: transparent; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .card { background: #fff; filter: invert(0.9) hue-rotate(180deg); }
+      :root:not([data-theme="light"]) .card img { filter: invert(1) hue-rotate(180deg); }
+    }
+    :root[data-theme="dark"] .card { background: #fff; filter: invert(0.9) hue-rotate(180deg); }
+    :root[data-theme="dark"] .card img { filter: invert(1) hue-rotate(180deg); }
+    @media (max-width: 600px) { nav .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Credisim <span>API</span></a>
+      <nav>
+        <a href="https://api.creditsimulator.workers.dev/api/v1/openapi.json" class="hide-sm">OpenAPI</a>
+        <a href="https://github.com/mazerila/credisim/blob/main/docs/API.md" class="hide-sm">Guide</a>
+        <a href="/">Simulator</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="intro">
+    <h1>Credisim API</h1>
+    <p>A free REST API for French loan calculations, from the same engine as the simulator: loan simulations, offer checks, notary fees and usury rates. No key needed. About 60 requests per minute per IP address.</p>
+    <p>Base URL: <code>https://api.creditsimulator.workers.dev/api/v1</code></p>
+    <p>Inputs are computed in memory and never logged or stored. The simulator itself does not use this API and still computes everything in your browser. Results are estimates, not a loan offer.</p>
+  </section>
+
+  <main>
+    <div class="card"><div id="swagger-ui"></div></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" crossorigin></script>
+  <script>
+    SwaggerUIBundle({
+      url: 'https://api.creditsimulator.workers.dev/api/v1/openapi.json',
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      tryItOutEnabled: true,
+      displayRequestDuration: true,
+      defaultModelsExpandDepth: 0,
+    });
+  </script>
+</body>
+</html>

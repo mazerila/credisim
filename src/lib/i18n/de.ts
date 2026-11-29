@@ -83,6 +83,7 @@ export const de: Dict = {
   developedBy: 'Entwickelt von', developedByAria: 'Entwickelt von Antoine Mokhtari, Bald Studio',
   footSources: 'Gesetzliche Höchstsätze (Frankreich): Banque de France, {q}. Kreditregeln: HCSF, bestätigt im März 2026. Notarkosten nach der französischen Gebührenordnung 2026; die Kosten der Sicherheit sind geschätzt.',
   footDisclaimer: 'Unverbindliche Simulation. Sie ist kein Kreditangebot und ersetzt nicht das Angebot Ihrer Bank.',
+  footApi: 'Für Entwickler: kostenlose REST-API',
   footPrivacy: 'Alles wird in Ihrem Browser berechnet. Ihre Zahlen werden nur gespeichert, wenn Sie einen Link zum Teilen erstellen oder sie in Ihrem optionalen Konto sichern. Besuchsstatistiken sind anonym und ohne Cookies.',
 
   tip_taeg: 'Effektivzins (in Frankreich TAEG): der Jahreszins inklusive Zinsen, Versicherung, Gebühren und Sicherheit. Mit ihm vergleicht man Angebote.',

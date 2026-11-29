@@ -14,7 +14,7 @@ Plus `GET /api/v1/usury-rates[/{quarter}]`, Swagger UI at `/api/v1/docs` and Ope
 - `src/resources.ts`: the REST resources (paths, schemas, examples) and the usury-rate tables, described once.
 - `src/http.ts`: `handleRequest(request, { rateLimit, now })`, a fetch handler (Request → Response) that runs on any modern runtime. It returns RFC 9457 problem details naming the field, handles CORS and logs nothing.
 - `src/openapi.ts` and `src/docs.ts`: an OpenAPI 3.1 document generated from the schemas, with examples computed by the engine, and the Swagger UI page.
-- `worker/index.ts` and `wrangler.toml`: the Cloudflare Worker that serves the public API at https://credisim-api.credisim-calc.workers.dev/api/v1 (free plan), with a rate limit of about 60 requests per minute per IP (in-memory counter per instance plus the Workers binding, both approximate) and logs off.
+- `worker/index.ts` and `wrangler.toml`: the Cloudflare Worker that serves the public API at https://api.creditsimulator.workers.dev/api/v1 (free plan), with a rate limit of about 60 requests per minute per IP (in-memory counter per instance plus the Workers binding, both approximate) and logs off.
 
 The engine is imported from `../../src/lib/engine` (`src/engine.ts`), so the numbers are the website's own.
 

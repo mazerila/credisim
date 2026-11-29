@@ -6,7 +6,7 @@ Credisim is a neutral, multilingual (English, French, German, Spanish, Italian) 
 
 No sign-up, no sales call, and nothing leaves the browser: every calculation runs client-side.
 
-For agents and other apps there is also a small, separate [public REST API](docs/API.md) at `https://credisim-api.credisim-calc.workers.dev/api/v1`, with [Swagger docs](https://credisim-api.credisim-calc.workers.dev/api/v1/docs) (loan simulations, offer checks, notary fees, usury rates). It is opt-in: the website never calls it. It is free to run (Cloudflare Workers free plan).
+For agents and other apps there is also a small, separate [public REST API](docs/API.md) at `https://api.creditsimulator.workers.dev/api/v1`, with [Swagger docs](https://creditsimulator.web.app/api) (loan simulations, offer checks, notary fees, usury rates). It is opt-in: the website never calls it. It is free to run (Cloudflare Workers free plan).
 
 | Light | Dark |
 |---|---|

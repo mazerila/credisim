@@ -10,6 +10,7 @@
   <p>{t('footPrivacy')}</p>
   <p>{t('footSources', { q: table.quarter })} <a href={USURY_SOURCE} target="_blank" rel="noopener">Banque de France</a></p>
   <p>{t('footDisclaimer')}</p>
+  <p><a href="/api">{t('footApi')}</a></p>
   <div class="bottom">
     <p>© 2026 Credisim</p>
     <!-- Developer credit (same treatment as Suncast): the "am" monogram painted as a mask
