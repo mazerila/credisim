@@ -27,7 +27,7 @@
     <h2 class="card-title">{t('schedTitle')}</h2>
     <Segmented size="sm" label={t('schedTitle')} options={[{ value: 'year', label: t('byYear') }, { value: 'month', label: t('byMonth') }]} bind:value={view} />
   </div>
-  <div class="scroll">
+  <div class="scroll table-scroll">
     <table>
       <thead>
         <tr>

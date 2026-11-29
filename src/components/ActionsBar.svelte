@@ -105,7 +105,7 @@
     {t('actSave')}
   </button>
   <button type="button" onclick={() => { showList = !showList; naming = false; local = listSaved(); if (showList && signedIn) void refresh(); }} aria-expanded={showList}>
-    {t('actSaved')}{#if saved.length} <span class="count">{saved.length}</span>{/if}
+    {t('actSaved')}{#if saved.length}{' '}<span class="count">{saved.length}</span>{/if}
   </button>
   <span class="spacer"></span>
   <button type="button" onclick={() => { track('report_printed'); window.print(); }}>

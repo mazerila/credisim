@@ -56,7 +56,7 @@
       {/if}
       {#if r.duration && !r.duration.ok}<span class="pill warn">{t('durBad')}</span>{/if}
       {#if r.moneyLeft}
-        <span class="left">{t('moneyLeft', { v: fmt.eur(r.moneyLeft.total) })}{#if inp.persons > 1} · {t('moneyLeftPer', { p: fmt.eur(r.moneyLeft.perPerson) })}{/if}
+        <span class="left"><span>{t('moneyLeft', { v: fmt.eur(r.moneyLeft.total) })}{#if inp.persons > 1}{' · '}{t('moneyLeftPer', { p: fmt.eur(r.moneyLeft.perPerson) })}{/if}</span>
           <Info text={t('tip_moneyLeft')} learn="debt-ratio" /></span>
       {/if}
     {:else}

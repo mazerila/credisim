@@ -48,7 +48,7 @@
           <thead><tr><th></th><th>{t('rBefore')}</th><th>{t('rAfter')}</th></tr></thead>
           <tbody>
             <tr><td>{t('rPayment')}</td><td>{fmt.eur(r.payment, 2)}</td><td>{fmt.eur(r.newPayment, 2)}</td></tr>
-            <tr><td>{t('rDuration')}</td><td>{dur(r.remainingMonths)}</td><td>{dur(r.newRemainingMonths)}{#if r.newRemainingMonths < r.remainingMonths} <span class="muted small">({t('rEarlier', { n: dur(r.remainingMonths - r.newRemainingMonths) })})</span>{/if}</td></tr>
+            <tr><td>{t('rDuration')}</td><td>{dur(r.remainingMonths)}</td><td>{dur(r.newRemainingMonths)}{#if r.newRemainingMonths < r.remainingMonths}{' '}<span class="muted small">({t('rEarlier', { n: dur(r.remainingMonths - r.newRemainingMonths) })})</span>{/if}</td></tr>
             <tr><td>{t('cInterest')}</td><td>{fmt.eur(r.interestBefore)}</td><td>{fmt.eur(r.interestAfter)}</td></tr>
           </tbody>
         </table>

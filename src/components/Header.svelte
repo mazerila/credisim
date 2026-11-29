@@ -85,4 +85,7 @@
   .account-btn.on { background: var(--accent-soft); color: var(--accent); }
   .initial { font-weight: 600; font-size: 15px; }
   @media (max-width: 560px) { .share span { display: none; } .share { padding: 7px 9px; } }
+  /* Small phones (320–380 px): keep the logo and the four buttons on one row. */
+  @media (max-width: 380px) { .bar { column-gap: 8px; } .tools { gap: 6px; } .brand { font-size: 17px; } }
+  @media (max-width: 340px) { .brand span { display: none; } }
 </style>

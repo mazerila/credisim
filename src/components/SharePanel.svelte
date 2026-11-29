@@ -60,12 +60,12 @@
   .panel {
     position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(420px, calc(100vw - 32px));
     background: var(--surface); color: var(--text); border: 1px solid var(--sep); border-radius: var(--radius);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2); padding: 16px; display: grid; gap: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2); padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
   }
   .title { margin: 0; font-weight: 600; font-size: 16px; }
   p { margin: 0; line-height: 1.45; }
   .row { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; border: 1px solid var(--sep); background: var(--fill-2); border-radius: 10px; padding: 9px 12px; font-size: 15px; font-family: inherit; }
+  input { flex: 1 1 0; width: 0; min-width: 0; border: 1px solid var(--sep); background: var(--fill-2); border-radius: 10px; padding: 9px 12px; font-size: 15px; font-family: inherit; }
   .primary { border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); padding: 8px 16px; font-size: 14px; font-weight: 500; white-space: nowrap; }
   .primary:hover { background: var(--accent-hover); }
   .link-btn { justify-self: start; }

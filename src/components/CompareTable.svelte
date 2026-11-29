@@ -30,7 +30,7 @@
 
 <section class="card">
   <h2 class="card-title">{t('compareTitle')}</h2>
-  <div class="scroll">
+  <div class="scroll table-scroll">
     <table>
       <thead>
         <tr><th></th>{#each list as _, i (i)}<th class:cur={i === app.active}>{SCENARIO_NAMES[i]}</th>{/each}</tr>

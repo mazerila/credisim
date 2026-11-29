@@ -30,9 +30,10 @@
     display: inline-flex; padding: 2px; gap: 2px; border-radius: 9px; background: var(--fill);
     max-width: 100%; overflow-x: auto; scrollbar-width: none;
   }
+  /* One line when there is room; on a narrow phone the labels wrap instead of being cut off. */
   .seg button {
-    flex: 1 0 auto; border: 0; background: none; color: var(--text); border-radius: 7px;
-    padding: 5px 14px; font-size: 14px; font-weight: 500; white-space: nowrap;
+    flex: 1 1 auto; min-width: 0; border: 0; background: none; color: var(--text); border-radius: 7px;
+    padding: 5px 14px; font-size: 14px; font-weight: 500; line-height: 1.25; text-wrap: balance;
     transition: background 0.2s, box-shadow 0.2s;
   }
   .seg.sm button { padding: 3px 10px; font-size: 13px; }

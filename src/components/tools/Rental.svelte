@@ -163,8 +163,8 @@
           <tbody>
             <tr><td>{t('rent')} × {12 - vacancy}</td><td>{fmt.eur(r.rentsPerYear)}</td></tr>
             <tr><td>{t('ownerCharges')}, {t('propertyTax').toLowerCase()}, {t('management').toLowerCase()}, PNO</td><td>− {fmt.eur(r.costsPerYear)}</td></tr>
-            <tr><td><b>{t('netYield')}</b></td><td><b>{fmt.eur(r.netRentPerYear)}</b></td></tr>
-            <tr><td>{t('rPayment')} + {t('colInsurance').toLowerCase()}</td><td>{fmt.eur(r.payment + insurance, 2)} / {t('unitMonths').replace(/s$/, '')}</td></tr>
+            <tr><td><b>{t('netRentYear')}</b></td><td><b>{fmt.eur(r.netRentPerYear)}</b></td></tr>
+            <tr><td>{t('rPayment')} + {t('colInsurance').toLowerCase()}</td><td>{t('perMonth', { v: fmt.eur(r.payment + insurance, 2) })}</td></tr>
           </tbody>
         </table>
       </section>

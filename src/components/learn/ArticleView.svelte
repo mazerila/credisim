@@ -35,7 +35,7 @@
           {#each b.terms as term (term.term)}
             <div>
               <dt>{term.term}</dt>
-              <dd>{@html inline(term.def)}{#if term.link && term.link !== id} <a href="#learn/{term.link}" class="more">{t('learnMore')} ›</a>{/if}</dd>
+              <dd>{@html inline(term.def)}{#if term.link && term.link !== id}{' '}<a href="#learn/{term.link}" class="more">{t('learnMore')} ›</a>{/if}</dd>
             </div>
           {/each}
         </dl>

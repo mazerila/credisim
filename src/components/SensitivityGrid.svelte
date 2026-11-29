@@ -21,11 +21,24 @@
       }),
     })),
   );
+
+  // On a phone the grid can scroll sideways: keep the current duration in view.
+  let scroller = $state<HTMLDivElement>();
+  $effect(() => {
+    void grid;
+    const cur = scroller?.querySelector<HTMLElement>('th.cur-col');
+    const label = scroller?.querySelector<HTMLElement>('th');
+    if (!scroller || !cur || !label) return;
+    const start = cur.offsetLeft - label.offsetWidth;
+    const end = cur.offsetLeft + cur.offsetWidth - scroller.clientWidth;
+    if (scroller.scrollLeft > start) scroller.scrollLeft = start;
+    else if (scroller.scrollLeft < end) scroller.scrollLeft = end;
+  });
 </script>
 
 <section class="card">
   <h2 class="card-title">{t('sensTitle')}</h2>
-  <div class="scroll">
+  <div class="scroll table-scroll" bind:this={scroller}>
     <table>
       <thead>
         <tr><th>{t('sensRate')}</th>{#each durations as m (m)}<th class:cur-col={m === inp.months}>{fmt.duration(m, spec.durationUnit)}</th>{/each}</tr>
@@ -56,4 +69,5 @@
   td.bad { background: var(--bad-soft); color: var(--bad); }
   td.here { outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 700; }
   p { margin: 12px 0 0; }
+  @media (max-width: 400px) { td { padding: 9px 6px; font-size: 13px; } th { padding: 6px 4px; } }
 </style>

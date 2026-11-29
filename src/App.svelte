@@ -157,6 +157,5 @@
     .layout { grid-template-columns: minmax(0, 1fr); }
     aside { position: static; max-height: none; overflow: visible; }
     .hero { padding-block: 36px 24px; }
-    main { padding-bottom: 72px; }
   }
 </style>

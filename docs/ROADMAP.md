@@ -70,6 +70,14 @@ Single HTML file: project budget, loan, insurance (initial vs remaining capital)
 - 2026-11-29: cleaner address `api.creditsimulator.workers.dev` (Worker `api`, subdomain `creditsimulator`), docs page on the website at `/api` with a footer link. Firebase Blaze was ruled out: no hard spending cap
 - Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI
 
+### Phone layout fixes ✅ 2026-11-29 (owner's report from an iPhone)
+- Info bubbles stay on screen: placed before they show (a bubble sticking out made phones zoom out), open upwards above the summary bar, bigger tap area
+- Wide tables (other durations, rate × duration grid, schedule, comparison, car lease) scroll sideways with the row labels pinned, a shadow showing there is more, and the current duration scrolled into view
+- Header fits one row down to 320 px; segmented controls wrap instead of being cut off; the share panel's Copy button stays inside; the footer no longer hides under the summary bar
+- Missing spaces after `{#if}` (Svelte trims them): "Money left … · per person", "Pre-filled…", "(3.1 years earlier)", saved count, glossary links
+- Rental tool: the yearly net rent was labelled "Net yield"; "/ month" was built by cutting the plural ("/ moi" in French)
+- Checked at 320 px (FR, light), 375 px (EN, dark) and 390 px (DE, dark) on every page
+
 ### Next
 1. **SEO and AI-search optimisation:** prerendered landing pages per language and calculator, per-page meta / JSON-LD (site-wide Open Graph image done), hreflang, sitemap, robots.txt, llms.txt, Core Web Vitals and code splitting
 2. Small corrections from the owner's review

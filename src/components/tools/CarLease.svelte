@@ -28,6 +28,7 @@
   </div>
   <div class="tool-results">
     <section class="card">
+      <div class="table-scroll">
       <table class="compare-rows">
         <thead><tr><th></th><th>{t('optLoan')}</th><th>{t('optLeaseBuy')}</th><th>{t('optLeaseReturn')}</th></tr></thead>
         <tbody>
@@ -39,6 +40,7 @@
             <td class:best={r.net.leaseReturn === best}>{fmt.eur(r.net.leaseReturn)}</td></tr>
         </tbody>
       </table>
+      </div>
       <p class="muted small">{t('netCostHint')}</p>
       {#if r.leaseRate !== null}<p class="rate">{t('leaseRate', { v: fmt.pct(r.leaseRate) })}</p>{/if}
     </section>

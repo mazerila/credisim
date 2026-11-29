@@ -18,11 +18,24 @@
     { key: 'cTaeg', fmt: (c) => fmt.pct(c.r.taeg), bad: (c) => !c.r.usury.ok },
     { key: 'cDebt', fmt: (c) => (c.r.debtRatio ? fmt.pct(c.r.debtRatio.value, 1) : '–'), bad: (c) => !!c.r.debtRatio && !c.r.debtRatio.ok },
   ];
+
+  // On a phone the table scrolls sideways: keep the column of the current duration in view.
+  let scroller = $state<HTMLDivElement>();
+  $effect(() => {
+    void cols;
+    const cur = scroller?.querySelector<HTMLElement>('th.cur');
+    const label = scroller?.querySelector<HTMLElement>('th');
+    if (!scroller || !cur || !label) return;
+    const start = cur.offsetLeft - label.offsetWidth;
+    const end = cur.offsetLeft + cur.offsetWidth - scroller.clientWidth;
+    if (scroller.scrollLeft > start) scroller.scrollLeft = start;
+    else if (scroller.scrollLeft < end) scroller.scrollLeft = end;
+  });
 </script>
 
 <section class="card">
   <h2 class="card-title">{t('durTitle')}</h2>
-  <div class="scroll">
+  <div class="scroll table-scroll" bind:this={scroller}>
     <table>
       <thead>
         <tr><th></th>{#each cols as c (c.m)}<th class:cur={c.m === inp.months}>{fmt.duration(c.m, spec.durationUnit)}</th>{/each}</tr>

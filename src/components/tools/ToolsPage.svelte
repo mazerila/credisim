@@ -40,7 +40,7 @@
       {/each}
     </nav>
     <h1>{t(`tool_${route.tool}` as Key)}</h1>
-    <p class="lead">{t(`toolDesc_${route.tool}` as Key)}{#if PREFILLED.includes(route.tool)} <span class="muted">{t('prefilled')}</span>{/if}</p>
+    <p class="lead">{t(`toolDesc_${route.tool}` as Key)}{#if PREFILLED.includes(route.tool)}{' '}<span class="muted">{t('prefilled')}</span>{/if}</p>
     {#key route.tool}
       {#if route.tool === 'early-repayment'}<EarlyRepayment />
       {:else if route.tool === 'renegotiation'}<Renegotiation />
