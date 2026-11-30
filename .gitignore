@@ -29,3 +29,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .claude/
+
+# Public API: generated at deploy time (packages/calc/scripts/build-openapi.ts)
+packages/calc/worker/openapi.generated.txt
+packages/calc/.build/
+.wrangler/

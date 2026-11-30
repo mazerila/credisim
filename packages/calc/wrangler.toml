@@ -5,6 +5,10 @@ main = "worker/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
+# Build the OpenAPI document once (scripts/build-openapi.ts) instead of on every request.
+[build]
+command = "../../node_modules/.bin/esbuild scripts/build-openapi.ts --bundle --platform=node --format=esm --outfile=.build/build-openapi.mjs --log-level=warning && node .build/build-openapi.mjs"
+
 # No request logs: bodies hold amounts, rates and incomes.
 [observability]
 enabled = false

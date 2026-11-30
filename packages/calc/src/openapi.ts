@@ -4,7 +4,8 @@
  * them, so the docs never drift from the code.
  */
 import { z } from 'zod';
-import { CALC_RESOURCES, getUsuryRates, listUsuryRates, type CalcResource } from './resources';
+import { getCountry, listCountries, listLoanTypes } from './reference';
+import { CALC_RESOURCES, getUsuryRates, isPostOnly, listUsuryRates, type CalcResource } from './resources';
 import { LIMITS } from './tools';
 
 type JsonSchema = Record<string, unknown> & { properties?: Record<string, Record<string, unknown>>; required?: string[] };
@@ -23,12 +24,26 @@ export function inputJsonSchema(r: CalcResource): JsonSchema {
 
 type Schema = Record<string, unknown> & { properties?: Record<string, Schema> };
 
-/** Merge two inferred object schemas (array items of different shapes, like the offer checks). */
+/** Merge two inferred schemas: object properties are united, and a value seen as null in one example becomes nullable. */
 function merge(a: Schema, b: Schema): Schema {
-  if (a.type !== 'object' || b.type !== 'object') return a;
+  if (a.type === 'null' && b.type !== 'null') return nullable(b);
+  if (b.type === 'null' && a.type !== 'null') return nullable(a);
+  const nul = Array.isArray(a.type) || Array.isArray(b.type);
+  const base = (t: unknown) => (Array.isArray(t) ? t[0] : t);
+  if (base(a.type) === 'array' && base(b.type) === 'array') {
+    const items = merge((a.items ?? {}) as Schema, (b.items ?? {}) as Schema);
+    return { type: nul ? ['array', 'null'] : 'array', items };
+  }
+  if (base(a.type) !== 'object' || base(b.type) !== 'object') return a;
   const properties = { ...a.properties };
   for (const [k, v] of Object.entries(b.properties ?? {})) properties[k] = properties[k] ? merge(properties[k], v) : v;
-  return { type: 'object', properties };
+  return { type: nul ? ['object', 'null'] : 'object', properties };
+}
+
+function nullable(s: Schema): Schema {
+  if (Array.isArray(s.type)) return s;
+  if (s.type === undefined) return s;
+  return { ...s, type: [s.type, 'null'] };
 }
 
 /** Response schema inferred from an example value (types and nesting; array items merged). */
@@ -89,6 +104,9 @@ const ref = (name: keyof typeof RESPONSES) => ({ $ref: `#/components/responses/$
 function calcDocs(r: CalcResource, today: Date) {
   const input = inputJsonSchema(r);
   const result = r.run(r.example as never, today);
+  const resultSchema = [result, ...(r.schemaExamples ?? []).map((e) => r.run(e as never, today))].map(inferSchema).reduce(merge);
+  const postOnly = isPostOnly(r);
+  const site = r.website ? { externalDocs: { description: 'The same tool on the website', url: r.website } } : {};
   const resultName = r.schemaName.replace(/Input$/, 'Result');
   const ok = { description: 'Result', content: { 'application/json': { schema: { $ref: `#/components/schemas/${resultName}` }, example: result } } };
   const body = { required: true, content: { 'application/json': { schema: { $ref: `#/components/schemas/${r.schemaName}` }, example: r.example } } };
@@ -98,7 +116,7 @@ function calcDocs(r: CalcResource, today: Date) {
     return { name, in: 'query', required: required.has(name), description, schema: rest, example: r.example[name] };
   });
 
-  const main = {
+  const get = postOnly ? {} : {
     get: {
       tags: [r.tag],
       operationId: r.operationId,
@@ -106,14 +124,21 @@ function calcDocs(r: CalcResource, today: Date) {
       description: `${r.description}\n\nInputs as query parameters. The same fields can be sent as a JSON body with POST.`,
       parameters,
       responses: { '200': ok, '400': ref('BadRequest'), '429': ref('TooManyRequests') },
+      ...(r.website ? site : {}),
     },
+  };
+  const main = {
+    ...get,
     post: {
       tags: [r.tag],
-      operationId: `${r.operationId}Json`,
-      summary: `${r.summary} (JSON body)`,
-      description: `${r.description}\n\nSame as GET, with the inputs in a JSON body. Nothing is stored: the answer is 200 with the result.`,
+      operationId: postOnly ? r.operationId : `${r.operationId}Json`,
+      summary: postOnly ? r.summary : `${r.summary} (JSON body)`,
+      description: postOnly
+        ? `${r.description}\n\nNothing is stored: the answer is 200 with the result.`
+        : `${r.description}\n\nSame as GET, with the inputs in a JSON body. Nothing is stored: the answer is 200 with the result.`,
       requestBody: body,
       responses: { '200': ok, '400': ref('BadRequest'), '413': ref('PayloadTooLarge'), '429': ref('TooManyRequests') },
+      ...site,
     },
   };
   const legacy = r.legacyPath && {
@@ -127,20 +152,24 @@ function calcDocs(r: CalcResource, today: Date) {
       responses: { '200': ok, '400': ref('BadRequest'), '429': ref('TooManyRequests') },
     },
   };
-  return { main, legacy, schemas: { [r.schemaName]: { ...input, additionalProperties: false }, [resultName]: inferSchema(result) } };
+  return { main, legacy, schemas: { [r.schemaName]: { ...input, additionalProperties: false }, [resultName]: resultSchema } };
 }
 
 export function buildOpenApi(origin: string, today = new Date()) {
   const docs = CALC_RESOURCES.map((r) => ({ r, ...calcDocs(r, today) }));
   const usuryList = listUsuryRates(today);
   const usuryOne = getUsuryRates('current', today);
+  const countries = listCountries();
+  const country = getCountry('BE');
+  const loanTypes = listLoanTypes();
   return {
     openapi: '3.1.0',
     info: {
       title: 'Credisim calculation API',
-      version: '1.1.0',
+      version: '1.2.0',
       description: [
-        'French loan calculations from the engine behind [creditsimulator.web.app](https://creditsimulator.web.app): monthly payment, TAEG, insurance, usury and HCSF checks, offer checks, notary fees, and the usury rate tables.',
+        'Every calculation of [creditsimulator.web.app](https://creditsimulator.web.app), from the same engine: the full simulator with all its parameters (`/simulations`, `/simulation-comparisons`), each tool of the Tools page (early repayment, renegotiation, insurance switch, revolving credit, instalments, car lease, debt consolidation, bridge loan, rental investment, rent or buy, offer check), notary fees, and the reference tables (usury rates, countries, loan types).',
+        '`/loan-simulations` is the short form of `/simulations` (amount, rate, duration, insurance, fees), kept for simple clients.',
         'Public, free, no key. Rates are in percent as people say them (3.4 means 3.4 %); amounts in euros. Outputs are rounded to the cent and to 2 decimals for percentages.',
         '**Calculations** are read-only resources: `GET` with query parameters, or `POST` with the same fields as a JSON body. Nothing is stored. Unknown fields are rejected, so a typo is reported rather than ignored. Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details.',
         `**Limits:** amount up to €${LIMITS.maxAmount.toLocaleString('en')}, ${LIMITS.maxMonths} months, rate ${LIMITS.maxRatePercent} %, insurance ${LIMITS.maxInsurancePercent} %; about 60 requests per minute per IP address (approximate).`,
@@ -154,9 +183,12 @@ export function buildOpenApi(origin: string, today = new Date()) {
     // Public API: no authentication.
     security: [],
     tags: [
-      { name: 'Loans', description: 'Loan simulations and offer checks' },
-      { name: 'Property', description: 'Purchase costs' },
-      { name: 'Reference data', description: 'Regulatory tables used by the calculations' },
+      { name: 'Simulator', description: 'The full simulator, every parameter of the website, and scenario comparisons' },
+      { name: 'Loans', description: 'Short loan simulation and offer check' },
+      { name: 'Home loan tools', description: 'Tools for a loan you already have' },
+      { name: 'Other credits', description: 'Revolving credit, instalments, car lease, debt consolidation' },
+      { name: 'Property', description: 'Purchase costs, bridge loan, rental investment, rent or buy' },
+      { name: 'Reference data', description: 'Regulatory tables, countries and loan types: allowed values and defaults' },
       { name: 'Deprecated', description: 'First-version paths, kept working' },
     ],
     paths: {
@@ -184,6 +216,45 @@ export function buildOpenApi(origin: string, today = new Date()) {
           responses: {
             '200': { description: 'Quarter', content: { 'application/json': { schema: inferSchema(usuryOne), example: usuryOne } } },
             '404': ref('NotFound'),
+            '429': ref('TooManyRequests'),
+          },
+        },
+      },
+      '/countries': {
+        get: {
+          tags: ['Reference data'],
+          operationId: 'listCountries',
+          summary: 'List country presets',
+          description: 'For each country: regions, guarantee types, debt-ratio rule, typical rate, and what choosing it sets on a home loan in /simulations.',
+          responses: {
+            '200': { description: 'Countries', content: { 'application/json': { schema: inferSchema(countries), example: countries } } },
+            '429': ref('TooManyRequests'),
+          },
+        },
+      },
+      '/countries/{code}': {
+        get: {
+          tags: ['Reference data'],
+          operationId: 'getCountry',
+          summary: 'Get one country preset',
+          parameters: [
+            { name: 'code', in: 'path', required: true, description: 'FR, BE, DE, ES, IT or NL', schema: { type: 'string', enum: ['FR', 'BE', 'DE', 'ES', 'IT', 'NL'] }, example: 'BE' },
+          ],
+          responses: {
+            '200': { description: 'Country', content: { 'application/json': { schema: inferSchema(country), example: country } } },
+            '404': ref('NotFound'),
+            '429': ref('TooManyRequests'),
+          },
+        },
+      },
+      '/loan-types': {
+        get: {
+          tags: ['Reference data'],
+          operationId: 'listLoanTypes',
+          summary: 'List loan types, their limits and default values',
+          description: 'Duration limits, available options, and the example value of every /simulations field for each loan type (used when a field is left out).',
+          responses: {
+            '200': { description: 'Loan types', content: { 'application/json': { schema: inferSchema(loanTypes), example: loanTypes } } },
             '429': ref('TooManyRequests'),
           },
         },

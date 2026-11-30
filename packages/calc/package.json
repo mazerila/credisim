@@ -1,7 +1,7 @@
 {
   "name": "@credisim/calc",
   "version": "0.1.0",
-  "description": "Credisim's loan engine as three JSON tools (simulate_loan, check_offer, notary_fees): zod schemas, plain functions, an HTTP handler and an OpenAPI document. Shared by the public API and the MCP server.",
+  "description": "Credisim's loan engine as JSON tools and a public REST API: the full simulator, every tool of the website, and the reference tables. Zod schemas, plain functions, an HTTP handler and an OpenAPI document. Shared by the public API and the MCP server.",
   "license": "MIT",
   "private": true,
   "type": "module",

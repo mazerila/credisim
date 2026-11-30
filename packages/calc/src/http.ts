@@ -4,14 +4,17 @@
  * amounts, rates and incomes, and those stay out of every log.
  *
  *   GET  /api/v1/loan-simulations?amount=…   (or POST with a JSON body)   also offer-checks, notary-fees
- *   GET  /api/v1/usury-rates, /usury-rates/current, /usury-rates/{quarter}
+ *   POST /api/v1/simulations, /simulation-comparisons, and one resource per website tool
+ *   GET  /api/v1/usury-rates, /usury-rates/current, /usury-rates/{quarter}, /countries[/{code}], /loan-types
  *   GET  /api/v1/docs (Swagger UI), /api/v1/openapi.json
  * Errors are RFC 9457 problem details (application/problem+json).
  */
 import { z } from 'zod';
 import { swaggerPage } from './docs';
 import { buildOpenApi, inputJsonSchema } from './openapi';
-import { CALC_RESOURCES, getUsuryRates, listUsuryRates, type CalcResource } from './resources';
+import { InputError } from './errors';
+import { getCountry, listCountries, listLoanTypes } from './reference';
+import { CALC_RESOURCES, getUsuryRates, isPostOnly, listUsuryRates, type CalcResource } from './resources';
 
 export const API_PREFIX = '/api/v1';
 /** Request bodies above this size are refused before parsing (the largest valid body is well under 1 KB). */
@@ -28,6 +31,11 @@ export interface HandlerOptions {
   now?: () => Date;
   /** Public docs page that / redirects to and the index links to. Defaults to this API's own Swagger UI. */
   docsUrl?: string;
+  /**
+   * OpenAPI document built ahead of time for `origin` (the Worker does this at deploy time: building it
+   * per request costs far more CPU than the free plan allows). Left out, it is built on each request.
+   */
+  openapi?: { text: string; origin: string };
 }
 
 const CORS = {
@@ -109,6 +117,9 @@ export function queryToObject(params: URLSearchParams, resource: CalcResource): 
   return out;
 }
 
+/** Read-only reference resources, listed in the index after the calculations. */
+const REFERENCE = ['usury-rates', 'countries', 'loan-types'];
+
 const methodNotAllowed = (allow: string) => problem(405, `Use ${allow.replace(', OPTIONS', '')}`, {}, { Allow: allow });
 
 export async function handleRequest(request: Request, options: HandlerOptions = {}): Promise<Response> {
@@ -137,7 +148,14 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
         headers: { 'Content-Type': 'text/html; charset=utf-8', ...BASE_HEADERS, 'Cache-Control': 'public, max-age=3600' },
       });
     }
-    if (rest === 'openapi.json') return json(buildOpenApi(url.origin, today()), 200, { 'Cache-Control': 'public, max-age=3600' });
+    if (rest === 'openapi.json') {
+      const cache = { 'Cache-Control': 'public, max-age=3600' };
+      if (!options.openapi) return json(buildOpenApi(url.origin, today()), 200, cache);
+      const { text, origin } = options.openapi;
+      // Served from another address (local dev, a test Worker): point "Try it out" there.
+      const body = origin === url.origin ? text : text.split(`"${origin}/api/v1"`).join(JSON.stringify(`${url.origin}/api/v1`));
+      return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...BASE_HEADERS, ...cache } });
+    }
     const base = `${url.origin}${API_PREFIX}`;
     return json({
       name: 'Credisim calculation API',
@@ -146,7 +164,7 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
       openapi: `${base}/openapi.json`,
       resources: {
         ...Object.fromEntries(CALC_RESOURCES.map((r) => [r.path, `${base}/${r.path}`])),
-        'usury-rates': `${base}/usury-rates`,
+        ...Object.fromEntries(REFERENCE.map((p) => [p, `${base}/${p}`])),
       },
       simulator: 'https://creditsimulator.web.app',
     });
@@ -161,17 +179,29 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
     return one ? json(one) : problem(404, `No usury table for "${usury[1]}". Use "current" or a quarter like 2026-Q4; GET ${API_PREFIX}/usury-rates lists them.`);
   }
 
+  // --- Countries and loan types (reference data) -------------------------------------------
+  const country = rest.match(/^countries(?:\/([^/]+))?$/);
+  if (country || rest === 'loan-types') {
+    if (method !== 'GET') return methodNotAllowed('GET, OPTIONS');
+    if (rest === 'loan-types') return json(listLoanTypes());
+    if (!country![1]) return json(listCountries());
+    const one = getCountry(decodeURIComponent(country![1]));
+    return one ? json(one) : problem(404, `No country "${country![1]}". GET ${API_PREFIX}/countries lists them (FR, BE, DE, ES, IT, NL).`);
+  }
+
   // --- Calculations ----------------------------------------------------------------------
   const resource = CALC_RESOURCES.find((r) => r.path === rest);
   const legacy = resource ? undefined : CALC_RESOURCES.find((r) => r.legacyPath === rest);
   const target = resource ?? legacy;
   if (!target) {
-    const list = [...CALC_RESOURCES.map((r) => r.path), 'usury-rates'].map((p) => `${API_PREFIX}/${p}`).join(', ');
+    const list = [...CALC_RESOURCES.map((r) => r.path), ...REFERENCE].map((p) => `${API_PREFIX}/${p}`).join(', ');
     return problem(404, `Unknown resource. Available: ${list}. Docs: ${API_PREFIX}/docs`);
   }
   // Legacy paths were POST-only; keep them exactly that way.
   if (legacy && method !== 'POST') return methodNotAllowed('POST, OPTIONS');
-  if (method !== 'GET' && method !== 'POST') return methodNotAllowed('GET, POST, OPTIONS');
+  if (isPostOnly(target)) {
+    if (method !== 'POST') return problem(405, 'Use POST with a JSON body: this resource takes a list', {}, { Allow: 'POST, OPTIONS' });
+  } else if (method !== 'GET' && method !== 'POST') return methodNotAllowed('GET, POST, OPTIONS');
 
   let input: unknown;
   if (method === 'GET') {
@@ -193,7 +223,9 @@ export async function handleRequest(request: Request, options: HandlerOptions = 
     : {};
   try {
     return json(target.run(parsed.data as never, today()), 200, headers);
-  } catch {
+  } catch (e) {
+    // A rule across several fields (region of another country, duration too long for the loan type…).
+    if (e instanceof InputError) return problem(400, e.message, { fields: [e.field], errors: [{ field: e.field, message: e.reason }] });
     // Never echo internals or inputs.
     return problem(500, 'Internal error');
   }

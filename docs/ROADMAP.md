@@ -68,7 +68,8 @@ Single HTML file: project budget, loan, insurance (initial vs remaining capital)
 - Pre-filled simulator links (`#c=j<base64url JSON>`) documented for agents, with a contract test
 - 2026-11-29, at the owner's request: standard REST design. Resources `/loan-simulations`, `/offer-checks`, `/notary-fees` (GET query parameters or POST JSON), `/usury-rates[/{quarter}]`; Swagger UI at `/api/v1/docs`; RFC 9457 problem details; the first-version paths are kept as deprecated aliases
 - 2026-11-29: cleaner address `api.creditsimulator.workers.dev` (Worker `api`, subdomain `creditsimulator`), docs page on the website at `/api` with a footer link. Firebase Blaze was ruled out: no hard spending cap
-- Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI
+- 2026-11-30, at the owner's request: the complete API. `/simulations` takes every field of the website's form (all loan types, six countries, notary fees, works, PTZ, deferral, variable and capped rates, two borrowers, guarantees, fees, other loans) with the website's defaults, and returns the whole results page plus a link that opens it on the website; `/simulation-comparisons` for 2 to 4 scenarios; one resource per tool (early repayment, renegotiation, insurance switch, revolving credit, instalments, car lease, debt consolidation, bridge loan, rental investment simple and advanced, rent or buy); `/countries` and `/loan-types`. Additive: the existing resources answer byte for byte as before. The OpenAPI document is now built at deploy time (CPU limit of the free plan)
+- Later, if wanted: a remote MCP endpoint (streamable HTTP) on the same Worker; a deploy step in CI; remove the deprecated paths after the 1 December demo
 
 ### Phone layout fixes ✅ 2026-11-29 (owner's report from an iPhone)
 - Info bubbles stay on screen: placed before they show (a bubble sticking out made phones zoom out), open upwards above the summary bar, bigger tap area

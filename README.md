@@ -6,7 +6,7 @@ Credisim is a neutral, multilingual (English, French, German, Spanish, Italian) 
 
 No sign-up, no sales call, and nothing leaves the browser: every calculation runs client-side.
 
-For agents and other apps there is also a small, separate [public REST API](docs/API.md) at `https://api.creditsimulator.workers.dev/api/v1`, with [Swagger docs](https://creditsimulator.web.app/api) (loan simulations, offer checks, notary fees, usury rates). It is opt-in: the website never calls it. It is free to run (Cloudflare Workers free plan).
+For agents and other apps there is also a small, separate [public REST API](docs/API.md) at `https://api.creditsimulator.workers.dev/api/v1`, with [Swagger docs](https://creditsimulator.web.app/api): the full simulator with every parameter, each tool of the Tools page, and the reference tables. It is opt-in: the website never calls it. It is free to run (Cloudflare Workers free plan).
 
 | Light | Dark |
 |---|---|
@@ -90,7 +90,7 @@ src/
 docs/                Research, features, formulas, roadmap, naming, deployment, analytics, embed
 CLAUDE.md            Working notes for Claude (commands, conventions, data refresh)
 packages/shortlink/  Reusable short-link module (codec + Firestore store), its own README and tests
-packages/calc/       The engine as three JSON tools + the public API (Cloudflare Worker), shared with the MCP server
+packages/calc/       The engine as JSON tools + the public API (Cloudflare Worker): simulator, tools, reference data
   planning/          Planning report and the Phase 0 prototype
 ```
 
@@ -131,7 +131,7 @@ Live at **https://creditsimulator.web.app** (Firebase project `credisimulator`, 
 - Firestore security rules (`firestore.rules`) are not deployed by CI: after changing them run `firebase deploy --only firestore:rules --project credisimulator`.
 - Sign-in (Firebase Auth) is set up in the console: Google + Email/Password, authorized domains include `creditsimulator.web.app`. The project stays on the free Spark plan.
 
-Public API: a Cloudflare Worker (`packages/calc`), deployed by hand with `npx wrangler@4 deploy`. See [docs/API.md](docs/API.md).
+Public API: a Cloudflare Worker (`packages/calc`), deployed by hand with `npx wrangler@4 deploy` (it builds the OpenAPI document first). See [docs/API.md](docs/API.md).
 
 Analytics: PostHog (EU cloud), cookieless like Suncast and Mont Valier, so there is no consent banner; it never receives simulation figures. See [docs/ANALYTICS.md](docs/ANALYTICS.md).
 

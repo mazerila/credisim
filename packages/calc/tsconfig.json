@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM"]
   },
-  "include": ["src/**/*.ts", "worker/**/*.ts"]
+  "include": ["src/**/*.ts", "worker/**/*.ts", "scripts/**/*.ts"]
 }

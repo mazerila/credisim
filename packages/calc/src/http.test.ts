@@ -116,7 +116,11 @@ describe('CORS, index, docs and OpenAPI', () => {
     expect(root.status).toBe(302);
     expect(root.headers.get('location')).toBe('/api/v1/docs');
     const body = await (await get('/api/v1')).json();
-    expect(Object.keys(body.resources)).toEqual(['loan-simulations', 'offer-checks', 'notary-fees', 'usury-rates']);
+    expect(Object.keys(body.resources)).toEqual([
+      'loan-simulations', 'offer-checks', 'notary-fees', 'simulations', 'simulation-comparisons', 'early-repayments', 'renegotiations',
+      'insurance-switches', 'revolving-credits', 'instalment-plans', 'car-lease-comparisons', 'debt-consolidations', 'bridge-loans',
+      'rental-investments', 'rent-vs-buy-comparisons', 'usury-rates', 'countries', 'loan-types',
+    ]);
     expect(body.docs).toBe(`${BASE}/api/v1/docs`);
   });
   it('serves Swagger UI', async () => {
@@ -131,7 +135,10 @@ describe('CORS, index, docs and OpenAPI', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.servers[0].url).toBe(`${BASE}/api/v1`);
     expect(Object.keys(doc.paths)).toEqual([
-      '/loan-simulations', '/offer-checks', '/notary-fees', '/usury-rates', '/usury-rates/{quarter}', '/simulate-loan', '/check-offer',
+      '/loan-simulations', '/offer-checks', '/notary-fees', '/simulations', '/simulation-comparisons', '/early-repayments', '/renegotiations',
+      '/insurance-switches', '/revolving-credits', '/instalment-plans', '/car-lease-comparisons', '/debt-consolidations', '/bridge-loans',
+      '/rental-investments', '/rent-vs-buy-comparisons', '/usury-rates', '/usury-rates/{quarter}', '/countries', '/countries/{code}',
+      '/loan-types', '/simulate-loan', '/check-offer',
     ]);
     const sim = doc.paths['/loan-simulations'];
     const amount = sim.get.parameters.find((p: { name: string }) => p.name === 'amount');
@@ -158,5 +165,16 @@ describe('public docs page option', () => {
     const root = await handleRequest(new Request(BASE + '/'), opts);
     expect(root.headers.get('location')).toBe('https://site.example/api');
     expect((await (await handleRequest(new Request(BASE + '/api/v1'), opts)).json()).docs).toBe('https://site.example/api');
+  });
+});
+
+describe('prebuilt OpenAPI document', () => {
+  it('is served as given, pointed at the address it is served from', async () => {
+    const text = JSON.stringify({ openapi: '3.1.0', servers: [{ url: 'https://api.prod.example/api/v1' }] });
+    const opts = { openapi: { text, origin: 'https://api.prod.example' } };
+    const same = await handleRequest(new Request('https://api.prod.example/api/v1/openapi.json'), opts);
+    expect(await same.text()).toBe(text);
+    const other = await (await handleRequest(new Request('http://localhost:8787/api/v1/openapi.json'), opts)).json();
+    expect(other.servers[0].url).toBe('http://localhost:8787/api/v1');
   });
 });
