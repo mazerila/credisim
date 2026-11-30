@@ -166,7 +166,7 @@ export function buildOpenApi(origin: string, today = new Date()) {
     openapi: '3.1.0',
     info: {
       title: 'Credisim calculation API',
-      version: '1.2.0',
+      version: '1.2.1',
       description: [
         'Every calculation of [creditsimulator.web.app](https://creditsimulator.web.app), from the same engine: the full simulator with all its parameters (`/simulations`, `/simulation-comparisons`), each tool of the Tools page (early repayment, renegotiation, insurance switch, revolving credit, instalments, car lease, debt consolidation, bridge loan, rental investment, rent or buy, offer check), notary fees, and the reference tables (usury rates, countries, loan types).',
         '`/loan-simulations` is the short form of `/simulations` (amount, rate, duration, insurance, fees), kept for simple clients.',

@@ -115,7 +115,7 @@ export const simulationInput = z.object({
   broker_fee: euros(50_000, 'Broker fee in euros'),
 
   // Household
-  monthly_income: euros(1_000_000, "Household's net monthly income in euros: debt ratio, money left, borrowing capacity. 0 = not given"),
+  monthly_income: euros(1_000_000, "Household's net monthly income in euros: debt ratio, money left, borrowing capacity. Default 0 = not given, and those checks come back null"),
   use_other_loans: z.boolean().optional().describe('Count other loans still running in the debt ratio'),
   other_loans_monthly: euros(100_000, 'Monthly payments of other loans still running, in euros'),
 
@@ -166,12 +166,20 @@ const IMPLIES: Array<{ value: keyof Parsed; flag: keyof Parsed; set: Partial<Inp
   { value: 'index_rate_percent', flag: 'rate_type', set: { rateType: 'variable' } },
 ];
 
-/** Website defaults for the loan type and country, then the request's fields. Throws InputError on cross-field problems. */
+/**
+ * The website's example values, except the income: the API never assumes one, so a caller who gives
+ * none gets no debt ratio, money left or borrowing capacity rather than figures for an invented household.
+ */
+export const API_DEFAULTS = Object.fromEntries(
+  Object.entries(DEFAULTS).map(([type, d]) => [type, { ...d, income: 0 }]),
+) as typeof DEFAULTS;
+
+/** API defaults for the loan type and country, then the request's fields. Throws InputError on cross-field problems. */
 export function resolveInputs(x: Parsed): Inputs {
   const type = x.loan_type ?? 'mortgage';
   const country = x.country ?? 'FR';
   if (country !== 'FR' && type !== 'mortgage') throw new InputError('country', 'country presets apply to home loans (loan_type mortgage); consumer loans are simulated with French rules');
-  const i: Inputs = { ...DEFAULTS[type], ...(country === 'FR' ? {} : countryDefaults(country)) };
+  const i: Inputs = { ...API_DEFAULTS[type], ...(country === 'FR' ? {} : countryDefaults(country)) };
 
   // Implied switches first, so explicit flags below override them.
   for (const r of IMPLIES) {

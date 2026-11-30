@@ -2,9 +2,9 @@
  * Reference data for clients: what each country and loan type accepts, and the example values the
  * website (and the API) use when a field is left out.
  */
-import { COUNTRIES, COUNTRY_CODES, countryDefaults, CREDIT_TYPES, DEFAULTS, regionsOf, type Country, type CreditType } from './engine';
+import { COUNTRIES, COUNTRY_CODES, countryDefaults, CREDIT_TYPES, regionsOf, type Country, type CreditType } from './engine';
 import { en } from '../../../src/lib/i18n/en';
-import { inputsToApi } from './simulation';
+import { API_DEFAULTS, inputsToApi } from './simulation';
 
 const pct = (v: number) => Number((v * 100).toFixed(2));
 
@@ -68,7 +68,7 @@ export function listLoanTypes() {
         options: s.components.map((c) => OPTION_FLAGS[c]),
         hcsf_rules: s.hcsf,
         /** the values POST /simulations uses for every field left out */
-        defaults: inputsToApi(DEFAULTS[type]),
+        defaults: inputsToApi(API_DEFAULTS[type]),
       };
     }),
   };

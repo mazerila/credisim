@@ -54,6 +54,7 @@ The API covers **everything the website calculates**: the full simulator with ev
 ### The full simulator (`/simulations`)
 
 - **Every field is optional.** A field left out takes the website's example value for the loan type (`GET /loan-types` lists them all), and, for a country other than France, the country preset (rate, insurance, guarantee; `GET /countries`). Posting `{}` gives the website's opening example: €1,523 a month, TAEG 3.85 %, cost of credit €161,632.
+- **The income is never assumed.** `monthly_income` is the one field that does not take the website's example: it defaults to 0, and then the debt ratio, money left and borrowing capacity come back `null`. Send the household's income to get them.
 - **A value switches its option on.** `other_loans_monthly: 400` turns on `use_other_loans`; `works` turns on `use_works`; `guarantee_amount` turns off `guarantee_auto`; `notary_percent` turns off `notary_auto`; `ptz_amount` turns on `use_ptz` and off `ptz_auto`; `index_rate_percent` selects a variable rate. A value of 0 switches the option off. An explicit `use_*` or `*_auto` always wins.
 - **`amount` alone** simulates a home loan in amount-only mode (no price, notary fees or down payment), or a car bought with no down payment.
 - **Rules across fields** answer `400` naming the field, as the website's form would: a duration outside the loan type's range, a region or guarantee of another country, a deferral leaving less than 12 months, a down payment larger than the project, a PTZ outside a French home loan.

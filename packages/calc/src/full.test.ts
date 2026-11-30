@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeShare } from '../../../src/lib/share';
 import { DEFAULTS, earlyRepayment, simulate } from './engine';
 import { handleRequest } from './http';
+import { listLoanTypes } from './reference';
 import { CALC_RESOURCES, isPostOnly } from './resources';
 import { resolveInputs, simulationInput } from './simulation';
 
@@ -14,8 +15,8 @@ const post = async (path: string, body: unknown) => {
 const resolve = (x: unknown) => resolveInputs(simulationInput.parse(x));
 
 describe('POST /simulations: the full simulator', () => {
-  it('with no fields gives the website example (€1,523/month, TAEG 3.85 %, cost €161,632)', async () => {
-    const { status, body } = await post('simulations', { with_other_durations: true, with_rate_grid: true });
+  it('with no fields but the income gives the website example (€1,523/month, TAEG 3.85 %, cost €161,632)', async () => {
+    const { status, body } = await post('simulations', { monthly_income: 6200, with_other_durations: true, with_rate_grid: true });
     expect(status).toBe(200);
     const r = simulate(DEFAULTS.mortgage, TODAY);
     expect(body.monthly.total).toBe(1523.06);
@@ -29,6 +30,21 @@ describe('POST /simulations: the full simulator', () => {
     expect(body.rate_duration_grid.rows).toHaveLength(7);
     expect(body.schedule).toMatchObject({ period: 'year' });
     expect(body.schedule.rows).toHaveLength(25);
+  });
+
+  it('never assumes an income: without one, no debt ratio, money left or borrowing capacity', async () => {
+    const { body } = await post('simulations', {});
+    expect(body.inputs.monthly_income).toBe(0);
+    expect(body.monthly.total).toBe(1523.06);
+    expect(body.checks.debt_ratio).toBeNull();
+    expect(body.checks.money_left).toBeNull();
+    expect(body.borrowing_capacity).toBeNull();
+    for (const type of ['mortgage', 'personal', 'car', 'works']) {
+      expect((await post('simulations', { loan_type: type })).body.inputs.monthly_income).toBe(0);
+    }
+    expect(listLoanTypes().loan_types.every((t) => t.defaults.monthly_income === 0)).toBe(true);
+    // The website link carries the 0, so the page opens without the example income too.
+    expect((await decodeShare(new URL(body.simulator_url).hash))!.scenarios[0].income).toBe(0);
   });
 
   it('adds the comparison tables only on request', async () => {
@@ -62,7 +78,7 @@ describe('POST /simulations: the full simulator', () => {
   });
 
   it('country presets, regions and guarantees', async () => {
-    const be = await post('simulations', { country: 'BE', region: 'flanders', price: 300000, down_payment: 60000 });
+    const be = await post('simulations', { country: 'BE', region: 'flanders', price: 300000, down_payment: 60000, monthly_income: 6000 });
     expect(be.status).toBe(200);
     expect(be.body.inputs).toMatchObject({ country: 'BE', region: 'flanders', rate_percent: 3.35, guarantee_type: 'mortgage' });
     expect(be.body.checks.usury).toBeNull();
